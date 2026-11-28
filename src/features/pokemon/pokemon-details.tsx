@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getResourceId } from '@/features/pokemon/catalog-data';
 import { EvolutionTree } from '@/features/pokemon/evolution-tree';
+import { PokemonMoves } from '@/features/pokemon/pokemon-moves';
 import { PokemonSprite } from '@/features/pokemon/pokemon-sprite';
 import { formatPokemonNumber } from '@/features/pokemon/pokemon-visual';
 import { TypeBadge } from '@/features/pokemon/type-badge';
@@ -45,13 +46,15 @@ export function PokemonDetails({
   headingId,
   onClose,
   onSelectEvolution,
+  favoritesView = false,
 }: {
   pokemon: Pokemon;
   headingId: string;
   onClose?: () => void;
   onSelectEvolution: (id: number) => void;
+  favoritesView?: boolean;
 }) {
-  const [tab, setTab] = useState<'overview' | 'stats' | 'evolution'>(
+  const [tab, setTab] = useState<'overview' | 'stats' | 'evolution' | 'moves'>(
     'overview',
   );
   const { favorites, reducedMotion, toggleFavorite } = usePreferences();
@@ -63,15 +66,16 @@ export function PokemonDetails({
       pokeApi.speciesFromUrl(pokemon.species.url, signal),
   });
   const description = species.data ? getDescription(species.data) : null;
-  const tabs = [
+  const tabs: { key: typeof tab; label: string }[] = [
     { key: 'overview', label: 'Resumo' },
     { key: 'stats', label: 'Atributos' },
     { key: 'evolution', label: 'Evolução' },
-  ] as const;
+  ];
+  if (favoritesView) tabs.push({ key: 'moves', label: 'Ataques' });
 
   return (
     <div
-      className="detail-content"
+      className={`detail-content${favoritesView ? ' detail-content--favorites' : ''}`}
       data-primary-type={pokemon.types[0]?.type.name ?? 'unknown'}
     >
       {onClose && (
@@ -232,6 +236,11 @@ export function PokemonDetails({
               onSelect={onSelectEvolution}
             />
           )}
+        </section>
+      )}
+      {tab === 'moves' && favoritesView && (
+        <section className="detail-section" aria-label="Ataques do Pokémon">
+          <PokemonMoves pokemon={pokemon} />
         </section>
       )}
     </div>

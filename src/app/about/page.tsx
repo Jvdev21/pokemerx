@@ -8,8 +8,9 @@ export default function AboutPage() {
         <h1 id="about-title">PokéMERX</h1>
         <p>
           Pokédex não oficial criada para o desafio técnico Frontend da MERX
-          Energia 2026. A inspiração nos jogos clássicos é visual; os dados vêm
-          da PokéAPI REST.
+          Energia 2026. O catálogo se inspira visualmente nos jogos clássicos; a
+          Arena é uma simulação recreativa separada. Os dados vêm da PokéAPI
+          REST.
         </p>
         <Link className="button button--primary" href="/pokedex">
           Explorar Pokédex

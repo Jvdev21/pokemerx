@@ -104,9 +104,6 @@ export function PokemonCatalog() {
   const allCardsFailed =
     pageDetails.data?.length === page.items.length &&
     pageDetails.data.every(({ error }) => Boolean(error));
-  const fallbackPokemon = pageDetails.data?.find(
-    ({ pokemon }) => pokemon,
-  )?.pokemon;
   const activeFilters = Boolean(params.q || activeType || activeGeneration);
 
   useEffect(() => {
@@ -131,9 +128,11 @@ export function PokemonCatalog() {
 
   function selectPokemon(id: number) {
     setSelectedId(id);
-    if (window.matchMedia('(max-width: 1100px)').matches) {
-      dialogRef.current?.showModal();
-    }
+  }
+
+  function closeDetails() {
+    if (dialogRef.current?.open) dialogRef.current.close();
+    setSelectedId(null);
   }
 
   function retry() {
@@ -155,7 +154,9 @@ export function PokemonCatalog() {
       : null;
 
   return (
-    <div className="catalog-layout">
+    <div
+      className={`catalog-layout${selectedId !== null ? ' catalog-layout--with-details' : ''}`}
+    >
       <section className="catalog-panel" aria-labelledby="catalog-title">
         <div className="catalog-toolbar" id="catalog-filters">
           <div className="search-field">
@@ -304,11 +305,7 @@ export function PokemonCatalog() {
                     <PokemonCard
                       key={entry.id}
                       pokemon={pokemon}
-                      selected={
-                        selectedId === null
-                          ? fallbackPokemon?.id === pokemon.id
-                          : selectedId === entry.id
-                      }
+                      selected={selectedId === entry.id}
                       onSelect={() => selectPokemon(entry.id)}
                       favorite={favorites.includes(entry.id)}
                       onToggleFavorite={() => toggleFavorite(entry.id)}
@@ -340,12 +337,14 @@ export function PokemonCatalog() {
         />
       </section>
 
-      <PokemonDetailArea
-        selectedId={selectedId}
-        fallbackPokemon={fallbackPokemon}
-        dialogRef={dialogRef}
-        onSelectEvolution={setSelectedId}
-      />
+      {selectedId !== null && (
+        <PokemonDetailArea
+          selectedId={selectedId}
+          dialogRef={dialogRef}
+          onSelectEvolution={setSelectedId}
+          onDismiss={closeDetails}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -9,19 +10,45 @@ import {
   loadCatalogIndex,
   loadCatalogPage,
 } from '@/features/pokemon/catalog-data';
-import { CatalogPagination } from '@/features/pokemon/catalog-pagination';
 import { paginateCatalog } from '@/features/pokemon/catalog-utils';
-import {
-  PokemonCard,
-  PokemonCardSkeleton,
-} from '@/features/pokemon/pokemon-card';
 import { PokemonDetailArea } from '@/features/pokemon/pokemon-detail-area';
+import { PokemonSprite } from '@/features/pokemon/pokemon-sprite';
+import { formatPokemonNumber } from '@/features/pokemon/pokemon-visual';
 import { usePreferences } from '@/features/profile/preferences';
 import { queryKeys } from '@/services/query-keys';
+import type { Pokemon } from '@/types/pokemon';
+
+const FAVORITES_PAGE_SIZE = 18;
+
+function FavoriteSprite({
+  pokemon,
+  selected,
+  onSelect,
+}: {
+  pokemon: Pokemon;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="favorite-sprite"
+      data-selected={selected}
+      aria-pressed={selected}
+      aria-label={`Ver detalhes de ${pokemon.name}, ${formatPokemonNumber(pokemon.id)}`}
+      onClick={onSelect}
+    >
+      <PokemonSprite pokemon={pokemon} />
+      <span className="favorite-sprite-name" aria-hidden="true">
+        {pokemon.name}
+      </span>
+    </button>
+  );
+}
 
 export default function FavoritesPage() {
   const client = useQueryClient();
-  const { ready, favorites, toggleFavorite } = usePreferences();
+  const { ready, favorites } = usePreferences();
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -32,7 +59,7 @@ export default function FavoritesPage() {
   });
   const favoriteSet = new Set(favorites);
   const entries = index.data?.filter(({ id }) => favoriteSet.has(id)) ?? [];
-  const page = paginateCatalog(entries, currentPage);
+  const page = paginateCatalog(entries, currentPage, FAVORITES_PAGE_SIZE);
   const details = useQuery({
     queryKey: queryKeys.catalogPage(
       page.items.map(({ pokemonId }) => pokemonId),
@@ -40,112 +67,148 @@ export default function FavoritesPage() {
     queryFn: ({ signal }) => loadCatalogPage(page.items, client, signal),
     enabled: page.items.length > 0,
   });
-  const fallbackPokemon = details.data?.find(({ pokemon }) => pokemon)?.pokemon;
-
   function selectPokemon(id: number) {
     setSelectedId(id);
-    if (window.matchMedia('(max-width: 1100px)').matches)
-      dialogRef.current?.showModal();
+  }
+
+  function closeDetails() {
+    if (dialogRef.current?.open) dialogRef.current.close();
+    setSelectedId(null);
   }
 
   return (
-    <div className="catalog-layout">
+    <div
+      className={`catalog-layout favorites-layout${selectedId !== null ? ' catalog-layout--with-details' : ''}`}
+    >
       <section
         className="catalog-panel favorites-panel"
         aria-labelledby="favorites-title"
       >
-        <div className="catalog-status">
-          <div>
-            <p className="section-eyebrow">Sua coleção</p>
-            <h1 id="favorites-title">Favoritos</h1>
-            <p className="result-count" aria-live="polite">
-              {ready
-                ? `${favorites.length} Pokémon favoritos`
-                : 'Carregando favoritos...'}
-            </p>
-          </div>
+        <header className="favorites-heading">
+          <h1 id="favorites-title">
+            <Star size={22} fill="currentColor" aria-hidden="true" />
+            Favoritos
+          </h1>
           <Link className="text-action" href="/pokedex">
             Explorar Pokédex
           </Link>
-        </div>
-        {!ready ? (
-          <div className="pokemon-grid" aria-busy="true">
-            {Array.from({ length: 4 }, (_, index) => (
-              <PokemonCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : favorites.length === 0 ? (
-          <EmptyState>
-            Nenhum Pokémon favorito ainda. Use a estrela nos cards para salvar.
-          </EmptyState>
-        ) : index.isError ? (
-          <ErrorState
-            message={index.error.message}
-            onRetry={() => void index.refetch()}
-          />
-        ) : index.isSuccess && entries.length === 0 ? (
-          <EmptyState>
-            Os favoritos salvos não estão disponíveis no catálogo atual.
-          </EmptyState>
-        ) : index.isPending || details.isPending ? (
-          <div className="pokemon-grid" aria-busy="true">
-            {Array.from({ length: page.items.length || 4 }, (_, index) => (
-              <PokemonCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : details.isError ? (
-          <ErrorState
-            message={details.error.message}
-            onRetry={() => void details.refetch()}
-          />
-        ) : (
-          <div className="pokemon-grid">
-            {details.data?.map(({ entry, pokemon, error }) =>
-              pokemon ? (
-                <PokemonCard
-                  key={entry.id}
-                  pokemon={pokemon}
-                  selected={
-                    selectedId === null
-                      ? fallbackPokemon?.id === pokemon.id
-                      : selectedId === entry.id
-                  }
-                  onSelect={() => selectPokemon(entry.id)}
-                  favorite
-                  onToggleFavorite={() => toggleFavorite(entry.id)}
+        </header>
+        <div
+          className="favorites-collection"
+          aria-busy={
+            !ready ||
+            (favorites.length > 0 && (index.isPending || details.isPending))
+          }
+        >
+          {!ready ? (
+            <div className="favorite-sprite-grid" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <span
+                  className="favorite-sprite-skeleton skeleton"
+                  key={index}
                 />
-              ) : (
-                <div
-                  className="pokemon-card card-error"
-                  key={entry.id}
-                  role="alert"
-                >
-                  <p>{error?.message ?? 'Falha ao carregar Pokémon.'}</p>
-                  <button
-                    type="button"
-                    className="button button--secondary"
-                    onClick={() => void details.refetch()}
+              ))}
+            </div>
+          ) : favorites.length === 0 ? (
+            <EmptyState>
+              Sua coleção está vazia. Use a estrela na Pokédex para salvar
+              Pokémon.
+            </EmptyState>
+          ) : index.isError ? (
+            <ErrorState
+              message={index.error.message}
+              onRetry={() => void index.refetch()}
+            />
+          ) : index.isSuccess && entries.length === 0 ? (
+            <EmptyState>
+              Os favoritos salvos não estão disponíveis no catálogo atual.
+            </EmptyState>
+          ) : index.isPending || details.isPending ? (
+            <div className="favorite-sprite-grid" aria-hidden="true">
+              {Array.from({ length: page.items.length || 6 }, (_, index) => (
+                <span
+                  className="favorite-sprite-skeleton skeleton"
+                  key={index}
+                />
+              ))}
+            </div>
+          ) : details.isError ? (
+            <ErrorState
+              message={details.error.message}
+              onRetry={() => void details.refetch()}
+            />
+          ) : (
+            <div className="favorite-sprite-grid">
+              {details.data?.map(({ entry, pokemon, error }) =>
+                pokemon ? (
+                  <FavoriteSprite
+                    key={entry.id}
+                    pokemon={pokemon}
+                    selected={selectedId === entry.id}
+                    onSelect={() => selectPokemon(entry.id)}
+                  />
+                ) : (
+                  <div
+                    className="favorite-sprite-error"
+                    key={entry.id}
+                    role="alert"
                   >
-                    Tentar novamente
-                  </button>
-                </div>
-              ),
-            )}
-          </div>
-        )}
-        <CatalogPagination
-          page={page.currentPage}
-          totalPages={page.totalPages}
-          disabled={!ready || page.totalPages === 0}
-          onChange={setCurrentPage}
-        />
+                    <span>
+                      {error?.message ?? 'Falha ao carregar Pokémon.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void details.refetch()}
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+        <div className="favorites-footer">
+          <p aria-live="polite">
+            Seus Pokémon favoritos ({ready ? favorites.length : '...'})
+          </p>
+          {ready && page.totalPages > 1 && (
+            <nav
+              className="favorites-pagination"
+              aria-label="Paginação dos favoritos"
+            >
+              <button
+                type="button"
+                aria-label="Página anterior de favoritos"
+                disabled={page.currentPage === 1}
+                onClick={() => setCurrentPage(page.currentPage - 1)}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <span>
+                {page.currentPage} / {page.totalPages}
+              </span>
+              <button
+                type="button"
+                aria-label="Próxima página de favoritos"
+                disabled={page.currentPage === page.totalPages}
+                onClick={() => setCurrentPage(page.currentPage + 1)}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+        </div>
       </section>
-      <PokemonDetailArea
-        selectedId={selectedId}
-        fallbackPokemon={fallbackPokemon}
-        dialogRef={dialogRef}
-        onSelectEvolution={setSelectedId}
-      />
+      {selectedId !== null && (
+        <PokemonDetailArea
+          selectedId={selectedId}
+          dialogRef={dialogRef}
+          onSelectEvolution={setSelectedId}
+          onDismiss={closeDetails}
+          favoritesView
+        />
+      )}
     </div>
   );
 }

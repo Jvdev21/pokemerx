@@ -76,6 +76,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    } catch {
+      // Keep immediate feedback even if persistence is unavailable.
+    }
+  }, [favorites, ready]);
+
   function saveTrainerName(name: string) {
     const normalized = normalizeTrainerName(name);
     setTrainerName(normalized);
@@ -88,15 +97,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   function toggleFavorite(id: number) {
     if (!Number.isSafeInteger(id) || id < 1) return;
-    const next = favorites.includes(id)
-      ? favorites.filter((value) => value !== id)
-      : [...favorites, id];
-    setFavorites(next);
-    try {
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-    } catch {
-      // Keep immediate feedback even if persistence is unavailable.
-    }
+    setFavorites((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id],
+    );
   }
 
   return (

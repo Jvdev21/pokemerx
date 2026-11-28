@@ -48,3 +48,23 @@ test('tenta outra URL retornada pela API se o primeiro GIF falhar', () => {
   fireEvent.error(image);
   expect(image).toHaveAttribute('src', expect.stringContaining('showdown.gif'));
 });
+
+test('prioriza sprite traseiro e usa o frontal quando ele falha', () => {
+  render(
+    <PokemonSprite
+      pokemon={{
+        ...pokemon,
+        sprites: {
+          ...pokemon.sprites,
+          back_default:
+            'https://raw.githubusercontent.com/PokeAPI/sprites/back.png',
+        },
+      }}
+      back
+    />,
+  );
+  const image = screen.getByRole('img', { name: 'Sprite de bulbasaur' });
+  expect(image).toHaveAttribute('src', expect.stringContaining('back.png'));
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('src', expect.stringContaining('static.png'));
+});

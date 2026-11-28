@@ -3,10 +3,13 @@ import type {
   ApiList,
   EvolutionChain,
   Generation,
+  Move,
   NamedApiResource,
   Pokemon,
   PokemonSpecies,
   PokemonType,
+  Pokedex,
+  VersionGroup,
 } from '@/types/pokemon';
 
 export class PokeApiError extends Error {
@@ -103,4 +106,10 @@ export const pokeApi = {
     requestPokeApi<PokemonType>(resourcePath('type', idOrName), signal),
   generation: (idOrName: string | number, signal?: AbortSignal) =>
     requestPokeApi<Generation>(resourcePath('generation', idOrName), signal),
+  moveFromUrl: (url: string, signal?: AbortSignal) =>
+    requestPokeApi<Move>(url, signal),
+  versionGroup: (name: string, signal?: AbortSignal) =>
+    requestPokeApi<VersionGroup>(resourcePath('version-group', name), signal),
+  pokedex: (name: string, signal?: AbortSignal) =>
+    requestPokeApi<Pokedex>(resourcePath('pokedex', name), signal),
 };

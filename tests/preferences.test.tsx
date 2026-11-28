@@ -32,6 +32,14 @@ function Harness() {
         Salvar nome
       </button>
       <button onClick={() => toggleFavorite(25)}>Alternar favorito</button>
+      <button
+        onClick={() => {
+          toggleFavorite(1);
+          toggleFavorite(2);
+        }}
+      >
+        Adicionar dois favoritos
+      </button>
     </div>
   );
 }
@@ -101,4 +109,18 @@ test('adiciona, remove e persiste favoritos e nome do treinador', async () => {
   expect(screen.getByText('25')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Alternar favorito' }));
   expect(localStorage.getItem('pokemerx.favorites')).toBe('[]');
+});
+
+test('mantém duas alterações de favoritos feitas na mesma interação', async () => {
+  render(
+    <PreferencesProvider>
+      <Harness />
+    </PreferencesProvider>,
+  );
+  await waitFor(() => expect(screen.getByText('pronto')).toBeInTheDocument());
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Adicionar dois favoritos' }),
+  );
+  expect(screen.getByText('1,2')).toBeInTheDocument();
+  expect(localStorage.getItem('pokemerx.favorites')).toBe('[1,2]');
 });

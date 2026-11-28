@@ -93,13 +93,17 @@ export function filterCatalog(
     .sort((a, b) => a.id - b.id);
 }
 
-export function paginateCatalog(entries: CatalogEntry[], page: number) {
-  const totalPages = Math.ceil(entries.length / PAGE_SIZE);
+export function paginateCatalog(
+  entries: CatalogEntry[],
+  page: number,
+  pageSize = PAGE_SIZE,
+) {
+  const totalPages = Math.ceil(entries.length / pageSize);
   const currentPage =
     totalPages === 0 ? 1 : Math.min(Math.max(page, 1), totalPages);
-  const start = (currentPage - 1) * PAGE_SIZE;
+  const start = (currentPage - 1) * pageSize;
   return {
-    items: entries.slice(start, start + PAGE_SIZE),
+    items: entries.slice(start, start + pageSize),
     total: entries.length,
     totalPages,
     currentPage,

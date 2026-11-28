@@ -13,6 +13,7 @@ export function CatalogPagination({
   onChange: (page: number) => void;
   disabled: boolean;
 }) {
+  if (totalPages <= 1) return null;
   const pages = visiblePageNumbers(page, totalPages);
 
   return (

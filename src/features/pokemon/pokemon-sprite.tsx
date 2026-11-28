@@ -8,13 +8,35 @@ export function PokemonSprite({
   pokemon,
   large = false,
   animated = false,
+  back = false,
 }: {
   pokemon: Pokemon;
   large?: boolean;
   animated?: boolean;
+  back?: boolean;
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const sources = [
+    ...(back
+      ? [
+          ...(animated
+            ? [
+                {
+                  url: pokemon.sprites.versions?.['generation-v']?.[
+                    'black-white'
+                  ]?.animated?.back_default,
+                  pixelated: true,
+                },
+              ]
+            : []),
+          { url: pokemon.sprites.back_default, pixelated: true },
+          {
+            url: pokemon.sprites.versions?.['generation-v']?.['black-white']
+              ?.back_default,
+            pixelated: true,
+          },
+        ]
+      : []),
     ...(large && animated
       ? [
           {

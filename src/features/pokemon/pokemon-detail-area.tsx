@@ -1,32 +1,49 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { loadCatalogPage } from '@/features/pokemon/catalog-data';
 import { PokemonDetails } from '@/features/pokemon/pokemon-details';
-import type { Pokemon } from '@/types/pokemon';
 
 export function PokemonDetailArea({
   selectedId,
-  fallbackPokemon,
   dialogRef,
   onSelectEvolution,
+  onDismiss,
+  favoritesView = false,
 }: {
-  selectedId: number | null;
-  fallbackPokemon?: Pokemon;
+  selectedId: number;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onSelectEvolution: (id: number) => void;
+  onDismiss: () => void;
+  favoritesView?: boolean;
 }) {
   const client = useQueryClient();
+  const responsiveClose = useRef(false);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const media = window.matchMedia?.('(max-width: 1100px)');
+    if (!dialog || !media) return;
+    const syncDialog = () => {
+      if (media.matches && !dialog.open) dialog.showModal();
+      if (!media.matches && dialog.open) {
+        responsiveClose.current = true;
+        dialog.close();
+      }
+    };
+    syncDialog();
+    media.addEventListener?.('change', syncDialog);
+    return () => media.removeEventListener?.('change', syncDialog);
+  }, [dialogRef, selectedId]);
   const selected = useQuery({
     queryKey: ['pokemon', 'selected-species', selectedId],
     queryFn: async ({ signal }) => {
       const [item] = await loadCatalogPage(
         [
           {
-            id: selectedId!,
-            pokemonId: selectedId!,
+            id: selectedId,
+            pokemonId: selectedId,
             name: '',
             speciesName: '',
           },
@@ -38,17 +55,17 @@ export function PokemonDetailArea({
       if (!item?.pokemon) throw new Error('Pokémon indisponível.');
       return item.pokemon;
     },
-    enabled: selectedId !== null,
   });
-  const pokemon = selectedId === null ? fallbackPokemon : selected.data;
-  const content = (headingId: string, onClose?: () => void) =>
+  const pokemon = selected.data;
+  const content = (headingId: string) =>
     pokemon ? (
       <PokemonDetails
         key={pokemon.id}
         pokemon={pokemon}
         headingId={headingId}
-        onClose={onClose}
+        onClose={onDismiss}
         onSelectEvolution={onSelectEvolution}
+        favoritesView={favoritesView}
       />
     ) : selected.isError ? (
       <div className="detail-wait" role="alert">
@@ -58,10 +75,8 @@ export function PokemonDetailArea({
         </Button>
       </div>
     ) : (
-      <div className="detail-wait" aria-busy={selectedId !== null}>
-        {selectedId === null
-          ? 'Selecione um Pokémon para ver seus detalhes.'
-          : 'Carregando ficha...'}
+      <div className="detail-wait" aria-busy="true">
+        Carregando ficha...
       </div>
     );
 
@@ -71,12 +86,29 @@ export function PokemonDetailArea({
         className="details-panel"
         aria-label="Detalhes do Pokémon selecionado"
       >
+        {!pokemon && (
+          <button
+            type="button"
+            className="detail-close"
+            onClick={onDismiss}
+            aria-label="Fechar detalhes"
+          >
+            ×
+          </button>
+        )}
         {content('desktop-pokemon-title')}
       </aside>
       <dialog
         className="details-dialog"
         ref={dialogRef}
         aria-label="Detalhes do Pokémon selecionado"
+        onClose={() => {
+          if (responsiveClose.current) {
+            responsiveClose.current = false;
+            return;
+          }
+          onDismiss();
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialogRef.current?.close();
         }}
@@ -85,7 +117,7 @@ export function PokemonDetailArea({
           <button
             type="button"
             className="detail-close"
-            onClick={() => dialogRef.current?.close()}
+            onClick={onDismiss}
             aria-label="Fechar detalhes"
           >
             ×
@@ -96,8 +128,9 @@ export function PokemonDetailArea({
             key={pokemon.id}
             pokemon={pokemon}
             headingId="mobile-pokemon-title"
-            onClose={() => dialogRef.current?.close()}
+            onClose={onDismiss}
             onSelectEvolution={onSelectEvolution}
+            favoritesView={favoritesView}
           />
         ) : (
           content('mobile-pokemon-title')

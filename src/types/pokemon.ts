@@ -20,8 +20,10 @@ export interface Pokemon {
   weight: number;
   abilities: { ability: NamedApiResource; is_hidden: boolean }[];
   stats: { base_stat: number; stat: NamedApiResource }[];
+  moves?: PokemonMove[];
   sprites: {
     front_default: string | null;
+    back_default?: string | null;
     other?: {
       'official-artwork'?: { front_default: string | null };
       showdown?: { front_default: string | null };
@@ -30,11 +32,34 @@ export interface Pokemon {
       'generation-v'?: {
         'black-white'?: {
           front_default: string | null;
-          animated?: { front_default: string | null };
+          back_default?: string | null;
+          animated?: {
+            front_default: string | null;
+            back_default?: string | null;
+          };
         };
       };
     };
   };
+}
+
+export interface PokemonMove {
+  move: NamedApiResource;
+  version_group_details: {
+    level_learned_at: number;
+    move_learn_method: NamedApiResource;
+    version_group: NamedApiResource;
+  }[];
+}
+
+export interface Move {
+  id: number;
+  name: string;
+  accuracy: number | null;
+  power: number | null;
+  pp: number | null;
+  type: NamedApiResource;
+  damage_class: NamedApiResource;
 }
 
 export interface PokemonSpecies {
@@ -95,10 +120,28 @@ export interface PokemonType {
   id: number;
   name: string;
   pokemon: { slot: number; pokemon: NamedApiResource }[];
+  damage_relations: {
+    double_damage_to: NamedApiResource[];
+    half_damage_to: NamedApiResource[];
+    no_damage_to: NamedApiResource[];
+  };
 }
 
 export interface Generation {
   id: number;
   name: string;
   pokemon_species: NamedApiResource[];
+}
+
+export interface VersionGroup {
+  id: number;
+  name: string;
+  generation: NamedApiResource;
+  pokedexes: NamedApiResource[];
+}
+
+export interface Pokedex {
+  id: number;
+  name: string;
+  pokemon_entries: { pokemon_species: NamedApiResource }[];
 }

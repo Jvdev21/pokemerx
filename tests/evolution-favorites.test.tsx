@@ -62,19 +62,21 @@ const chain: EvolutionChain = {
 };
 
 function Harness() {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(1);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { favorites } = usePreferences();
   return (
     <>
-      <output data-testid="selected-id">{selectedId ?? 1}</output>
+      <output data-testid="selected-id">{selectedId ?? 'nenhum'}</output>
       <output data-testid="favorites">{favorites.join(',')}</output>
-      <PokemonDetailArea
-        selectedId={selectedId}
-        fallbackPokemon={bulbasaur}
-        dialogRef={dialogRef}
-        onSelectEvolution={setSelectedId}
-      />
+      {selectedId !== null && (
+        <PokemonDetailArea
+          selectedId={selectedId}
+          dialogRef={dialogRef}
+          onSelectEvolution={setSelectedId}
+          onDismiss={() => setSelectedId(null)}
+        />
+      )}
     </>
   );
 }
@@ -108,10 +110,12 @@ test('favorita espécie escolhida na evolução fora da página atual sem mudar 
     </QueryClientProvider>,
   );
 
-  const panel = screen.getByRole('complementary', {
+  const panel = await screen.findByRole('complementary', {
     name: 'Detalhes do Pokémon selecionado',
   });
-  fireEvent.click(within(panel).getByRole('button', { name: 'Evolução' }));
+  fireEvent.click(
+    await within(panel).findByRole('button', { name: 'Evolução' }),
+  );
   fireEvent.click(
     await within(panel).findByRole('button', { name: /#002 ivysaur/i }),
   );
@@ -138,4 +142,14 @@ test('favorita espécie escolhida na evolução fora da página atual sem mudar 
   );
   expect(localStorage.getItem('pokemerx.favorites')).toBe('[]');
   expect(screen.getByTestId('selected-id')).toHaveTextContent('2');
+
+  fireEvent.click(
+    within(panel).getByRole('button', { name: 'Fechar detalhes' }),
+  );
+  expect(screen.getByTestId('selected-id')).toHaveTextContent('nenhum');
+  expect(
+    screen.queryByRole('complementary', {
+      name: 'Detalhes do Pokémon selecionado',
+    }),
+  ).not.toBeInTheDocument();
 });

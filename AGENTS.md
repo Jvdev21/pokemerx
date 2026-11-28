@@ -89,7 +89,21 @@ Priorizar P0 e deploy cedo; se prazo apertar, cortar opcionais, não requisitos 
 Sugerir commits pequenos e reais seguindo Conventional Commits, por exemplo `feat: implement pokemon catalog`, `fix: reset page on filter change`, `test: cover combined filters`, `docs: document setup and deployment`. Não falsificar histórico. Não commitar ou fazer push automaticamente sem autorização do usuário.
 
 ## 10. Diretriz permanente de produto
-O PokéMERX é uma aplicação web de consulta de Pokémon para um desafio técnico Frontend da MERX Energia, não um jogo ou emulador. A inspiração nos jogos clássicos de Pokémon é exclusivamente estética. Priorizar simplicidade, usabilidade, acessibilidade, responsividade, performance, qualidade de código e cumprimento integral dos requisitos do desafio. Não implementar mecânicas de jogos, controles simulados, sistemas de progressão, sons ou funcionalidades que desviem do objetivo principal. Em caso de conflito entre estética retrô e usabilidade, priorizar a usabilidade.
+O PokéMERX é prioritariamente uma aplicação web de consulta de Pokémon para um desafio técnico Frontend da MERX Energia, não um emulador. A inspiração nos jogos clássicos de Pokémon no catálogo é estética. A Arena recreativa, solicitada em etapa posterior, é uma exceção isolada e não altera os requisitos principais. Priorizar simplicidade, usabilidade, acessibilidade, responsividade, performance, qualidade de código e cumprimento integral dos requisitos do desafio. Não ampliar mecânicas de jogo, controles simulados, sistemas de progressão ou sons sem solicitação explícita. Em caso de conflito entre estética retrô e usabilidade, priorizar a usabilidade.
 
 ## 11. Forma de trabalho do agente
 Trabalhar incrementalmente na etapa solicitada, sem avançar para toda a aplicação de uma vez. Fazer escolhas técnicas reversíveis e justificar decisões relevantes. Antes de alterações grandes, apresentar plano curto; não bloquear em detalhes triviais. Após cada etapa, informar: implementação, arquivos alterados, decisões e motivos, verificações efetivamente executadas e resultados, riscos/pendências, sugestão de commit e conceitos que o candidato deve saber explicar. Atualizar documentação quando comportamento mudar. Não esconder erros, simular execução ou declarar funcionalidades incompletas como concluídas. Priorizar código compreensível e manutenção sobre complexidade ornamental.
+
+## 12. Controle de versionamento e autorização
+- Nunca executar git commit, git push, git pull, git fetch, git merge ou git rebase sem autorização explícita do usuário.
+- Nunca utilizar force push, criar commits automaticamente ao concluir uma tarefa ou fragmentar alterações em diversos commits sem autorização.
+- Não realizar deploy sem autorização.
+- Ao concluir uma tarefa, apresentar as alterações locais e aguardar autorização para publicação. Sugerir mensagens de commit quando pertinente, sem executá-los.
+
+## 13. Controle de escopo
+- Preservar funcionalidades e decisões visuais já aprovadas. Não implementar funcionalidades futuras sem solicitação.
+- O PokéMERX é prioritariamente uma aplicação web de consulta de Pokémon. Priorizar simplicidade, performance, responsividade e usabilidade.
+- Considerar notebooks com zoom de 100% como referência importante para o layout.
+
+## 14. Escopo já autorizado em etapas posteriores
+- A coleção compacta de favoritos e a Arena recreativa foram implementadas localmente por solicitação específica. Não ampliar essas áreas sem nova solicitação.

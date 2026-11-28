@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleDot, Home, Info, Pencil, Star } from 'lucide-react';
+import { CircleDot, Home, Info, Pencil, Star, Swords } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -11,6 +11,7 @@ const navigation = [
   { label: 'Início', icon: Home, href: '/' },
   { label: 'Pokédex', icon: CircleDot, href: '/pokedex' },
   { label: 'Favoritos', icon: Star, href: '/favorites' },
+  { label: 'Arena', icon: Swords, href: '/arena' },
   { label: 'Sobre', icon: Info, href: '/about' },
 ];
 
@@ -75,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Icon size={21} strokeWidth={2.7} />
                   )}
                 </span>
-                <span>{label}</span>
+                <span className="sidebar-label">{label}</span>
                 {href === '/favorites' && ready && (
                   <span
                     className="nav-count"
@@ -87,11 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="sidebar-scene" aria-hidden="true">
-            <span className="sidebar-scene-label">
-              EXPLORE. DESCUBRA. EVOLUA.
-            </span>
-          </div>
+          <div className="sidebar-scene" aria-hidden="true" />
         </aside>
 
         <main className="workspace-main">{children}</main>
@@ -100,9 +97,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         <Container className="footer-inner">
           <span>PokéMERX</span>
-          <span>
-            Projeto não oficial · Desafio MERX Energia 2026 · Dados: PokéAPI
-          </span>
         </Container>
       </footer>
     </div>
