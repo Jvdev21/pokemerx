@@ -1,11 +1,21 @@
 'use client';
 
-import { CircleDot, Home, Info, Pencil, Star, Swords } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
+  Home,
+  Info,
+  Pencil,
+  Star,
+  Swords,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Container } from '@/components/ui/container';
 import { usePreferences } from '@/features/profile/preferences';
+import { TrainerAvatar } from '@/features/profile/trainer-avatar';
 
 const navigation = [
   { label: 'Início', icon: Home, href: '/' },
@@ -17,7 +27,8 @@ const navigation = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { ready, trainerName, favorites } = usePreferences();
+  const { ready, trainerName, favorites, avatar, theme } = usePreferences();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="site-shell">
@@ -33,11 +44,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               Poké<span>MERX</span>
             </strong>
           </Link>
-          <div className="trainer-greeting">
-            <span className="pokeball trainer-avatar" aria-hidden="true" />
-            <div className="trainer-copy">
-              <p>
-                Bem-vindo de volta,
+          <div className="trainer-greeting" data-theme={theme}>
+            <Link
+              href="/profile"
+              className="trainer-greeting-link"
+              aria-label="Abrir perfil do treinador"
+            >
+              <TrainerAvatar avatar={avatar} />
+              <span className="trainer-copy">
+                <span className="trainer-welcome">Bem-vindo de volta,</span>
                 <strong>
                   {ready && trainerName ? (
                     <>
@@ -47,19 +62,44 @@ export function AppShell({ children }: { children: ReactNode }) {
                     'treinador!'
                   )}
                 </strong>
-              </p>
-              <Link href="/" className="trainer-edit">
-                <Pencil size={12} aria-hidden="true" />
-                Alterar nome
-              </Link>
-            </div>
+              </span>
+            </Link>
+            <Link href="/profile#trainer-name" className="trainer-edit">
+              <Pencil size={12} aria-hidden="true" /> Alterar nome
+            </Link>
           </div>
         </Container>
       </header>
 
-      <Container className="workspace">
+      <Container
+        className={`workspace${sidebarCollapsed ? ' workspace--sidebar-collapsed' : ''}`}
+      >
         <aside className="sidebar" aria-label="Navegação principal">
-          <p className="sidebar-title">Menu principal</p>
+          <div className="sidebar-heading">
+            <p className="sidebar-title">Menu principal</p>
+            <button
+              type="button"
+              className="sidebar-toggle"
+              aria-label={
+                sidebarCollapsed
+                  ? 'Expandir menu lateral'
+                  : 'Minimizar menu lateral'
+              }
+              aria-expanded={!sidebarCollapsed}
+              title={
+                sidebarCollapsed
+                  ? 'Expandir menu lateral'
+                  : 'Minimizar menu lateral'
+              }
+              onClick={() => setSidebarCollapsed((current) => !current)}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={18} aria-hidden="true" />
+              ) : (
+                <ChevronLeft size={18} aria-hidden="true" />
+              )}
+            </button>
+          </div>
           <nav aria-label="Seções">
             {navigation.map(({ label, icon: Icon, href }) => (
               <Link
@@ -67,7 +107,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={href}
                 className={`sidebar-link${pathname === href ? ' is-active' : ''}`}
                 aria-current={pathname === href ? 'page' : undefined}
-                aria-label={label}
+                aria-label={
+                  href === '/favorites' && ready
+                    ? `${label}, ${favorites.length} favoritos`
+                    : label
+                }
+                title={label}
               >
                 <span className="sidebar-icon" aria-hidden="true">
                   {href === '/pokedex' ? (
@@ -88,17 +133,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="sidebar-scene" aria-hidden="true" />
         </aside>
 
         <main className="workspace-main">{children}</main>
       </Container>
-
-      <footer className="site-footer">
-        <Container className="footer-inner">
-          <span>PokéMERX</span>
-        </Container>
-      </footer>
     </div>
   );
 }

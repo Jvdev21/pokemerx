@@ -22,6 +22,10 @@ export function PokemonSprite({
           ...(animated
             ? [
                 {
+                  url: pokemon.sprites.other?.showdown?.back_default,
+                  pixelated: true,
+                },
+                {
                   url: pokemon.sprites.versions?.['generation-v']?.[
                     'black-white'
                   ]?.animated?.back_default,
@@ -40,12 +44,12 @@ export function PokemonSprite({
     ...(large && animated
       ? [
           {
-            url: pokemon.sprites.versions?.['generation-v']?.['black-white']
-              ?.animated?.front_default,
+            url: pokemon.sprites.other?.showdown?.front_default,
             pixelated: true,
           },
           {
-            url: pokemon.sprites.other?.showdown?.front_default,
+            url: pokemon.sprites.versions?.['generation-v']?.['black-white']
+              ?.animated?.front_default,
             pixelated: true,
           },
         ]

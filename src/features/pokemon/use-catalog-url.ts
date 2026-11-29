@@ -73,6 +73,7 @@ export function useCatalogUrl() {
       );
       navigate(
         updateCatalogParams(current, { q: normalizeSearch(raw).slice(0, 80) }),
+        true,
       );
     }, 300);
   }, [navigate]);

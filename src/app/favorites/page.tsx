@@ -10,15 +10,19 @@ import {
   loadCatalogIndex,
   loadCatalogPage,
 } from '@/features/pokemon/catalog-data';
-import { paginateCatalog } from '@/features/pokemon/catalog-utils';
+import {
+  pageAfterResize,
+  paginateCatalog,
+} from '@/features/pokemon/catalog-utils';
 import { PokemonDetailArea } from '@/features/pokemon/pokemon-detail-area';
 import { PokemonSprite } from '@/features/pokemon/pokemon-sprite';
 import { formatPokemonNumber } from '@/features/pokemon/pokemon-visual';
+import { useResponsivePageSize } from '@/features/pokemon/use-responsive-page-size';
 import { usePreferences } from '@/features/profile/preferences';
 import { queryKeys } from '@/services/query-keys';
 import type { Pokemon } from '@/types/pokemon';
 
-const FAVORITES_PAGE_SIZE = 18;
+const FAVORITES_PAGE_SIZE = 24;
 
 function FavoriteSprite({
   pokemon,
@@ -50,6 +54,12 @@ export default function FavoritesPage() {
   const client = useQueryClient();
   const { ready, favorites } = usePreferences();
   const [currentPage, setCurrentPage] = useState(1);
+  const { pageSize, ready: viewportReady } = useResponsivePageSize(
+    (previousSize, nextSize) => {
+      setCurrentPage((page) => pageAfterResize(page, previousSize, nextSize));
+    },
+    FAVORITES_PAGE_SIZE,
+  );
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const index = useQuery({
@@ -59,13 +69,13 @@ export default function FavoritesPage() {
   });
   const favoriteSet = new Set(favorites);
   const entries = index.data?.filter(({ id }) => favoriteSet.has(id)) ?? [];
-  const page = paginateCatalog(entries, currentPage, FAVORITES_PAGE_SIZE);
+  const page = paginateCatalog(entries, currentPage, pageSize);
   const details = useQuery({
     queryKey: queryKeys.catalogPage(
       page.items.map(({ pokemonId }) => pokemonId),
     ),
     queryFn: ({ signal }) => loadCatalogPage(page.items, client, signal),
-    enabled: page.items.length > 0,
+    enabled: viewportReady && page.items.length > 0,
   });
   function selectPokemon(id: number) {
     setSelectedId(id);
@@ -77,9 +87,7 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div
-      className={`catalog-layout favorites-layout${selectedId !== null ? ' catalog-layout--with-details' : ''}`}
-    >
+    <div className="catalog-layout favorites-layout">
       <section
         className="catalog-panel favorites-panel"
         aria-labelledby="favorites-title"

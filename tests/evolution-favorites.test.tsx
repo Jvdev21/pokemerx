@@ -110,7 +110,7 @@ test('favorita espécie escolhida na evolução fora da página atual sem mudar 
     </QueryClientProvider>,
   );
 
-  const panel = await screen.findByRole('complementary', {
+  const panel = await screen.findByRole('dialog', {
     name: 'Detalhes do Pokémon selecionado',
   });
   fireEvent.click(
@@ -148,7 +148,7 @@ test('favorita espécie escolhida na evolução fora da página atual sem mudar 
   );
   expect(screen.getByTestId('selected-id')).toHaveTextContent('nenhum');
   expect(
-    screen.queryByRole('complementary', {
+    screen.queryByRole('dialog', {
       name: 'Detalhes do Pokémon selecionado',
     }),
   ).not.toBeInTheDocument();

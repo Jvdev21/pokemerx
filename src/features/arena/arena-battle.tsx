@@ -11,6 +11,7 @@ import {
 } from '@/features/arena/battle-engine';
 import { PokemonSprite } from '@/features/pokemon/pokemon-sprite';
 import { TypeBadge } from '@/features/pokemon/type-badge';
+import { BADGE_INFO, BadgeIcon } from '@/features/profile/badges';
 import type { Move } from '@/types/pokemon';
 
 function Health({ combatant }: { combatant: Combatant }) {
@@ -50,6 +51,7 @@ export function ArenaBattle({
   battle,
   difficulty,
   nextUnlocked,
+  earnedBadge,
   animating,
   reducedMotion,
   onMove,
@@ -61,6 +63,7 @@ export function ArenaBattle({
   battle: BattleState;
   difficulty: Difficulty;
   nextUnlocked: Difficulty | null;
+  earnedBadge: Difficulty | null;
   animating: boolean;
   reducedMotion: boolean;
   onMove: (move: Move) => void;
@@ -168,6 +171,15 @@ export function ArenaBattle({
           )}
           {battle.result === 'lost' && (
             <p className="arena-tip">Dica: {defeatTip(battle)}</p>
+          )}
+          {earnedBadge && (
+            <p className="arena-badge-award">
+              <BadgeIcon difficulty={earnedBadge} />
+              <span>
+                Insígnia conquistada:{' '}
+                <strong>{BADGE_INFO[earnedBadge].name}</strong>
+              </span>
+            </p>
           )}
           {battle.result === 'won' && nextUnlocked && (
             <p className="arena-unlock">

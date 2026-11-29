@@ -5,6 +5,7 @@ import { Star, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getResourceId } from '@/features/pokemon/catalog-data';
+import { getDescription } from '@/features/pokemon/description-utils';
 import { EvolutionTree } from '@/features/pokemon/evolution-tree';
 import { PokemonMoves } from '@/features/pokemon/pokemon-moves';
 import { PokemonSprite } from '@/features/pokemon/pokemon-sprite';
@@ -13,7 +14,7 @@ import { TypeBadge } from '@/features/pokemon/type-badge';
 import { usePreferences } from '@/features/profile/preferences';
 import { pokeApi } from '@/services/poke-api';
 import { queryKeys } from '@/services/query-keys';
-import type { Pokemon, PokemonSpecies } from '@/types/pokemon';
+import type { Pokemon } from '@/types/pokemon';
 
 const statNames: Record<string, string> = {
   hp: 'HP',
@@ -23,23 +24,6 @@ const statNames: Record<string, string> = {
   'special-defense': 'Defesa especial',
   speed: 'Velocidade',
 };
-
-function getDescription(species: PokemonSpecies) {
-  const entry =
-    species.flavor_text_entries.find(
-      ({ language }) => language.name === 'pt',
-    ) ??
-    species.flavor_text_entries.find(({ language }) => language.name === 'en');
-  return entry
-    ? {
-        text: entry.flavor_text
-          .replace(/[\f\n\r]+/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim(),
-        language: entry.language.name,
-      }
-    : null;
-}
 
 export function PokemonDetails({
   pokemon,

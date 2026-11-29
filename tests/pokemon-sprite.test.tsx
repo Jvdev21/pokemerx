@@ -31,10 +31,10 @@ const pokemon = {
 
 afterEach(cleanup);
 
-test('usa animação apenas no destaque e volta ao sprite estático quando desativada', () => {
+test('prefere Showdown animado no destaque e volta ao sprite estático sem animação', () => {
   const view = render(<PokemonSprite pokemon={pokemon} large animated />);
   const image = screen.getByRole('img', { name: 'Sprite de bulbasaur' });
-  expect(image).toHaveAttribute('src', expect.stringContaining('animated.gif'));
+  expect(image).toHaveAttribute('src', expect.stringContaining('showdown.gif'));
 
   view.rerender(<PokemonSprite pokemon={pokemon} large animated={false} />);
   expect(image).toHaveAttribute('src', expect.stringContaining('static.png'));
@@ -46,7 +46,41 @@ test('tenta outra URL retornada pela API se o primeiro GIF falhar', () => {
   render(<PokemonSprite pokemon={pokemon} large animated />);
   const image = screen.getByRole('img', { name: 'Sprite de bulbasaur' });
   fireEvent.error(image);
-  expect(image).toHaveAttribute('src', expect.stringContaining('showdown.gif'));
+  expect(image).toHaveAttribute('src', expect.stringContaining('animated.gif'));
+});
+
+test('prefere o sprite traseiro animado da API na batalha', () => {
+  render(
+    <PokemonSprite
+      pokemon={{
+        ...pokemon,
+        sprites: {
+          ...pokemon.sprites,
+          back_default:
+            'https://raw.githubusercontent.com/PokeAPI/sprites/back.png',
+          other: {
+            ...pokemon.sprites.other,
+            showdown: {
+              front_default:
+                'https://raw.githubusercontent.com/PokeAPI/sprites/showdown.gif',
+              back_default:
+                'https://raw.githubusercontent.com/PokeAPI/sprites/showdown-back.gif',
+            },
+          },
+        },
+      }}
+      large
+      animated
+      back
+    />,
+  );
+  const image = screen.getByRole('img', { name: 'Sprite de bulbasaur' });
+  expect(image).toHaveAttribute(
+    'src',
+    expect.stringContaining('showdown-back.gif'),
+  );
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('src', expect.stringContaining('back.png'));
 });
 
 test('prioriza sprite traseiro e usa o frontal quando ele falha', () => {

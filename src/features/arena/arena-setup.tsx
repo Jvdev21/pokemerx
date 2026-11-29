@@ -209,9 +209,8 @@ export function ArenaSetup({
             <div className="arena-team-slots">
               {[0, 1, 2].map((slot) => {
                 const id = teamIds[slot];
-                const pokemon = team.data?.find(
-                  ({ entry }) => entry.id === id,
-                )?.pokemon;
+                const item = team.data?.find(({ entry }) => entry.id === id);
+                const pokemon = item?.pokemon;
                 return (
                   <div className="arena-team-slot" key={slot}>
                     <span className="arena-team-number">{slot + 1}</span>
@@ -229,13 +228,17 @@ export function ArenaSetup({
                         <button
                           type="button"
                           aria-label={`Remover ${pokemon.name} da equipe`}
-                          onClick={() => onTeamToggle(pokemon.id)}
+                          onClick={() => onTeamToggle(id)}
                         >
                           ×
                         </button>
                       </>
                     ) : id ? (
-                      <span>Carregando...</span>
+                      <span>
+                        {item?.error || team.isError
+                          ? 'Indisponível'
+                          : 'Carregando...'}
+                      </span>
                     ) : (
                       <span>Espaço livre</span>
                     )}

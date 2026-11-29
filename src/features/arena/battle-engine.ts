@@ -62,17 +62,6 @@ export function nextDifficulty(difficulty: Difficulty): Difficulty | null {
   return DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) + 1] ?? null;
 }
 
-export function unlockedAfterBattle(
-  unlocked: Difficulty[],
-  difficulty: Difficulty,
-  result: BattleState['result'],
-) {
-  if (result !== 'won') return unlocked;
-  const next = nextDifficulty(difficulty);
-  if (!next || unlocked.includes(next)) return unlocked;
-  return DIFFICULTIES.slice(0, DIFFICULTIES.indexOf(next) + 1);
-}
-
 export function defeatTip(state: BattleState) {
   if (state.events.ppExhausted)
     return 'Seus movimentos ficaram sem PP. Varie os ataques e preserve PP para os últimos adversários.';

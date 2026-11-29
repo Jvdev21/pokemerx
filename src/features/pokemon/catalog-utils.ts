@@ -1,6 +1,15 @@
 import type { CatalogEntry } from '@/features/pokemon/catalog-data';
 
 export const PAGE_SIZE = 8;
+export const MOBILE_PAGE_SIZE = 4;
+
+export function pageAfterResize(
+  page: number,
+  previousSize: number,
+  nextSize: number,
+) {
+  return Math.floor(((Math.max(1, page) - 1) * previousSize) / nextSize) + 1;
+}
 
 export interface CatalogParams {
   q: string;

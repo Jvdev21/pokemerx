@@ -26,7 +26,7 @@ export interface Pokemon {
     back_default?: string | null;
     other?: {
       'official-artwork'?: { front_default: string | null };
-      showdown?: { front_default: string | null };
+      showdown?: { front_default: string | null; back_default?: string | null };
     };
     versions?: {
       'generation-v'?: {

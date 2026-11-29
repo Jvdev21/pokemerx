@@ -108,6 +108,38 @@ test('limita a quatro requisições simultâneas para a página', async () => {
   expect(pokeApi.pokemon).toHaveBeenCalledTimes(8);
 });
 
+test('cancela a requisição interna quando a página deixa de ser necessária', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const controller = new AbortController();
+  let requestStarted = () => {};
+  const started = new Promise<void>((resolve) => {
+    requestStarted = resolve;
+  });
+  let requestSignal: AbortSignal | undefined;
+  vi.spyOn(pokeApi, 'pokemon').mockImplementation(async (_id, signal) => {
+    requestSignal = signal;
+    requestStarted();
+    return new Promise<Pokemon>((_resolve, reject) => {
+      signal?.addEventListener('abort', () => {
+        reject(new DOMException('Consulta cancelada.', 'AbortError'));
+      });
+    });
+  });
+
+  const page = loadCatalogPage(
+    [{ id: 1, pokemonId: 1, name: 'bulbasaur', speciesName: 'bulbasaur' }],
+    client,
+    controller.signal,
+  );
+  await started;
+  controller.abort();
+
+  await expect(page).rejects.toMatchObject({ name: 'AbortError' });
+  expect(requestSignal?.aborted).toBe(true);
+});
+
 test('resolve a variedade padrão se o ID da espécie apontar para outra forma', async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },

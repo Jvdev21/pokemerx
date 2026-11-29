@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -77,6 +78,7 @@ afterEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 test('favoritos vazios não selecionam Pokémon nem exibem paginação', async () => {
@@ -84,7 +86,7 @@ test('favoritos vazios não selecionam Pokémon nem exibem paginação', async (
   expect(await screen.findByText(/Sua coleção está vazia/)).toBeInTheDocument();
   expect(loadCatalogIndex).not.toHaveBeenCalled();
   expect(
-    screen.queryByRole('complementary', { name: /Detalhes do Pokémon/ }),
+    screen.queryByRole('dialog', { name: /Detalhes do Pokémon/ }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole('navigation', { name: 'Paginação dos favoritos' }),
@@ -97,14 +99,15 @@ test('um favorito mantém a ficha fechada até a seleção e permite fechá-la',
     name: /Ver detalhes de pokemon-1/,
   });
   expect(
-    screen.queryByRole('complementary', { name: /Detalhes do Pokémon/ }),
+    screen.queryByRole('dialog', { name: /Detalhes do Pokémon/ }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole('navigation', { name: 'Paginação dos favoritos' }),
   ).not.toBeInTheDocument();
 
+  card.focus();
   fireEvent.click(card);
-  const panel = await screen.findByRole('complementary', {
+  const panel = await screen.findByRole('dialog', {
     name: /Detalhes do Pokémon/,
   });
   await waitFor(() =>
@@ -118,32 +121,126 @@ test('um favorito mantém a ficha fechada até a seleção e permite fechá-la',
   expect(localStorage.getItem('pokemerx.favorites')).toBe('[]');
   expect(await screen.findByText(/Sua coleção está vazia/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
+  expect(screen.getByRole('link', { name: 'Explorar Pokédex' })).toHaveFocus();
   expect(
-    screen.queryByRole('complementary', { name: /Detalhes do Pokémon/ }),
+    screen.queryByRole('dialog', { name: /Detalhes do Pokémon/ }),
   ).not.toBeInTheDocument();
 });
 
-test('vários favoritos exibem sprites compactos e paginação quando há outra página', async () => {
-  setup(Array.from({ length: 19 }, (_, index) => index + 1));
+test('modal mantém as abas e devolve o foco ao card após Escape', async () => {
+  setup([1, 2, 3]);
+  const card = await screen.findByRole('button', {
+    name: 'Ver detalhes de pokemon-1, #001',
+  });
+  card.focus();
+  fireEvent.click(card);
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Detalhes do Pokémon selecionado',
+  });
+  await within(dialog).findByRole('button', { name: 'Ataques' });
+  for (const name of ['Resumo', 'Atributos', 'Evolução', 'Ataques']) {
+    expect(within(dialog).getByRole('button', { name })).toBeInTheDocument();
+  }
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(
+    screen.queryByRole('dialog', { name: 'Detalhes do Pokémon selecionado' }),
+  ).not.toBeInTheDocument();
+  expect(card).toHaveFocus();
+});
+
+test('17 favoritos aparecem juntos no desktop sem paginação', async () => {
+  setup(Array.from({ length: 17 }, (_, index) => index + 1));
   await screen.findByRole('button', {
     name: 'Ver detalhes de pokemon-1, #001',
   });
   expect(
     screen.getAllByRole('button', { name: /Ver detalhes de pokemon-/ }),
-  ).toHaveLength(18);
+  ).toHaveLength(17);
+  expect(
+    screen.queryByRole('navigation', { name: 'Paginação dos favoritos' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('dialog', { name: /Detalhes do Pokémon/ }),
+  ).not.toBeInTheDocument();
+});
+
+test('favoritos paginam somente após 24 itens no desktop', async () => {
+  setup(Array.from({ length: 25 }, (_, index) => index + 1));
+  await screen.findByRole('button', {
+    name: 'Ver detalhes de pokemon-1, #001',
+  });
+  expect(
+    screen.getAllByRole('button', { name: /Ver detalhes de pokemon-/ }),
+  ).toHaveLength(24);
   expect(
     screen.getByRole('navigation', { name: 'Paginação dos favoritos' }),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole('complementary', { name: /Detalhes do Pokémon/ }),
-  ).not.toBeInTheDocument();
   fireEvent.click(
     screen.getByRole('button', { name: 'Próxima página de favoritos' }),
   );
   await screen.findByRole('button', {
-    name: 'Ver detalhes de pokemon-19, #019',
+    name: 'Ver detalhes de pokemon-25, #025',
   });
   expect(
     screen.getAllByRole('button', { name: /Ver detalhes de pokemon-/ }),
   ).toHaveLength(1);
+});
+
+test('favoritos mostram quatro por página no celular e preservam o item ao redimensionar', async () => {
+  let mobile = true;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      get matches() {
+        return query === '(max-width: 600px)' && mobile;
+      },
+      addEventListener: (_event: string, listener: () => void) => {
+        if (query === '(max-width: 600px)') listeners.add(listener);
+      },
+      removeEventListener: (_event: string, listener: () => void) =>
+        listeners.delete(listener),
+    })),
+  );
+  setup(Array.from({ length: 25 }, (_, index) => index + 1));
+  await screen.findByRole('button', {
+    name: 'Ver detalhes de pokemon-1, #001',
+  });
+  expect(
+    screen.getAllByRole('button', { name: /Ver detalhes de pokemon-/ }),
+  ).toHaveLength(4);
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Próxima página de favoritos' }),
+  );
+  await screen.findByRole('button', {
+    name: 'Ver detalhes de pokemon-5, #005',
+  });
+  act(() => {
+    mobile = false;
+    listeners.forEach((listener) => listener());
+  });
+  expect(
+    await screen.findByRole('button', {
+      name: 'Ver detalhes de pokemon-5, #005',
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole('button', { name: /Ver detalhes de pokemon-/ }),
+  ).toHaveLength(24);
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Próxima página de favoritos' }),
+  );
+  await screen.findByRole('button', {
+    name: 'Ver detalhes de pokemon-25, #025',
+  });
+  act(() => {
+    mobile = true;
+    listeners.forEach((listener) => listener());
+  });
+  expect(
+    await screen.findByRole('button', {
+      name: 'Ver detalhes de pokemon-25, #025',
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('7 / 7')).toBeInTheDocument();
 });

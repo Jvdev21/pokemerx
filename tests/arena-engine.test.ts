@@ -8,7 +8,6 @@ import {
   switchPlayer,
   toggleTeamMember,
   nextDifficulty,
-  unlockedAfterBattle,
   defeatTip,
   turnOrder,
   typeEffectiveness,
@@ -218,16 +217,6 @@ test('equipe mantém três IDs distintos e avanço de dificuldade é sequencial'
   expect(toggleTeamMember([1, 2, 3], 4)).toEqual([1, 2, 3]);
   expect(nextDifficulty('easy')).toBe('normal');
   expect(nextDifficulty('master')).toBeNull();
-  expect(unlockedAfterBattle(['easy'], 'easy', 'lost')).toEqual(['easy']);
-  expect(unlockedAfterBattle(['easy'], 'easy', 'won')).toEqual([
-    'easy',
-    'normal',
-  ]);
-  expect(unlockedAfterBattle(['easy', 'normal'], 'normal', 'won')).toEqual([
-    'easy',
-    'normal',
-    'hard',
-  ]);
 });
 
 test('troca preserva HP e PP dos integrantes e não permite Pokémon derrotado', () => {

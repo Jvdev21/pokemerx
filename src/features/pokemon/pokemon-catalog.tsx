@@ -25,6 +25,7 @@ import {
 import { PokemonDetailArea } from '@/features/pokemon/pokemon-detail-area';
 import { translatePokemonType } from '@/features/pokemon/pokemon-visual';
 import { useCatalogUrl } from '@/features/pokemon/use-catalog-url';
+import { useCatalogPageSize } from '@/features/pokemon/use-responsive-page-size';
 import { usePreferences } from '@/features/profile/preferences';
 import { listAllPokeApiResources, pokeApi } from '@/services/poke-api';
 import { queryKeys } from '@/services/query-keys';
@@ -40,6 +41,8 @@ export function PokemonCatalog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { params, inputRef, onSearchInput, change, replaceCanonical } =
     useCatalogUrl();
+  const { pageSize, ready: viewportReady } =
+    useCatalogPageSize(replaceCanonical);
 
   const catalog = useQuery({
     queryKey: queryKeys.catalogIndex(),
@@ -93,13 +96,16 @@ export function PokemonCatalog() {
   const filtered = ready
     ? filterCatalog(catalog.data, params.q, typeIds, generationIds)
     : [];
-  const page = paginateCatalog(filtered, params.page);
+  const gymTargets = typeMembers.data?.damage_relations.double_damage_to
+    .slice(0, 3)
+    .map(({ name }) => translatePokemonType(name));
+  const page = paginateCatalog(filtered, params.page, pageSize);
   const pageDetails = useQuery({
     queryKey: queryKeys.catalogPage(
       page.items.map(({ pokemonId }) => pokemonId),
     ),
     queryFn: ({ signal }) => loadCatalogPage(page.items, queryClient, signal),
-    enabled: ready && page.items.length > 0,
+    enabled: ready && viewportReady && page.items.length > 0,
   });
   const allCardsFailed =
     pageDetails.data?.length === page.items.length &&
@@ -107,7 +113,7 @@ export function PokemonCatalog() {
   const activeFilters = Boolean(params.q || activeType || activeGeneration);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !viewportReady) return;
     replaceCanonical(
       {
         q: params.q,
@@ -119,6 +125,7 @@ export function PokemonCatalog() {
     );
   }, [
     ready,
+    viewportReady,
     params.q,
     activeType,
     activeGeneration,
@@ -154,9 +161,7 @@ export function PokemonCatalog() {
       : null;
 
   return (
-    <div
-      className={`catalog-layout${selectedId !== null ? ' catalog-layout--with-details' : ''}`}
-    >
+    <div className="catalog-layout">
       <section className="catalog-panel" aria-labelledby="catalog-title">
         <div className="catalog-toolbar" id="catalog-filters">
           <div className="search-field">
@@ -247,6 +252,26 @@ export function PokemonCatalog() {
               Limpar filtros
             </Button>
           </div>
+        )}
+        {activeType && ready && filtered.length > 0 && (
+          <aside className="gym-tip" aria-label="Sugestões para ginásios">
+            <Trophy size={18} aria-hidden="true" />
+            <p>
+              <strong>Sugestão para ginásios:</strong>{' '}
+              {gymTargets?.length
+                ? `Ataques do tipo ${translatePokemonType(activeType)} têm vantagem contra ${gymTargets.join(', ')}.`
+                : `A PokéAPI não indica vantagem ofensiva direta para o tipo ${translatePokemonType(activeType)}.`}
+              <span>
+                {' '}
+                No filtro atual:{' '}
+                {filtered
+                  .slice(0, 3)
+                  .map(({ name }) => name)
+                  .join(', ')}
+                .
+              </span>
+            </p>
+          </aside>
         )}
         <div className="catalog-status">
           <div>

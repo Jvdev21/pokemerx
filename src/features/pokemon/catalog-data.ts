@@ -105,15 +105,18 @@ export async function loadCatalogPage(
         const pokemon = await client.fetchQuery({
           queryKey: queryKeys.pokemon(entry.pokemonId),
           queryFn: async ({ signal: itemSignal }) => {
+            const requestSignal = signal
+              ? AbortSignal.any([signal, itemSignal])
+              : itemSignal;
             const candidate = await pokeApi.pokemon(
               entry.pokemonId,
-              itemSignal,
+              requestSignal,
             );
             if (candidate.is_default) return candidate;
 
             const species = await pokeApi.speciesFromUrl(
               candidate.species.url,
-              itemSignal,
+              requestSignal,
             );
             const variety = species.varieties.find(
               ({ is_default }) => is_default,
@@ -125,7 +128,7 @@ export async function loadCatalogPage(
             }
             return pokeApi.pokemon(
               getResourceId(variety.pokemon.url, 'pokemon'),
-              itemSignal,
+              requestSignal,
             );
           },
         });
