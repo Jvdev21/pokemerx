@@ -19,6 +19,19 @@ Aplicação frontend em Next.js App Router, React e TypeScript em modo estrito. 
 | `src/constants/`        | URL base da API                                                                          |
 | `tests/`                | Testes determinísticos, sem dependência da disponibilidade da API                        |
 
+## Versões das tecnologias
+
+O ambiente de validação usou Node.js **24.19.0** e npm **11.17.0**. Os pré-requisitos de execução estão no [README](../README.md#instalação-e-execução). A tabela registra as versões exatas das dependências diretas instaladas por `npm ci`, conforme o [lockfile](../package-lock.json).
+
+| Área                   | Tecnologias e versões                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Framework e interface  | Next.js **16.4.6**, React e React DOM **19.3.1**                                                                 |
+| Tipagem                | TypeScript **6.0.3**, `@types/node` **26.6.11**, `@types/react` **19.3.3**, `@types/react-dom` **19.3.0**        |
+| Estilos e ícones       | Tailwind CSS e `@tailwindcss/postcss` **4.3.5**, Lucide React **1.81.0**                                         |
+| Consultas e cache      | TanStack Query **5.108.4**                                                                                       |
+| Testes                 | Vitest **5.1.2**, React Testing Library **16.3.3**, jest-dom **8.0.0**, user-event **14.6.13**, jsdom **31.0.1** |
+| Qualidade e formatação | ESLint **9.39.5**, `eslint-config-next` **16.4.6**, Prettier **3.10.1**                                          |
+
 ## Integração REST e fluxo do catálogo
 
 1. `poke-api.ts` centraliza o `fetch`, os sinais de cancelamento, a validação das respostas e os erros. `catalog-data.ts` consulta `/pokemon-species` e `/pokemon` usando o total informado pela API e monta um índice ordenado por ID de espécie.
