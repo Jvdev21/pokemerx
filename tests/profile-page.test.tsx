@@ -37,12 +37,13 @@ test('cartão mostra perfil, insígnias bloqueadas e permite alterar nome e avat
   });
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
   expect(screen.getByRole('heading', { name: 'Ana' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('radio', { name: 'Azul' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Azul · Mystic' }));
   await waitFor(() =>
     expect(
       JSON.parse(localStorage.getItem('pokemerx.profile') ?? '{}'),
-    ).toMatchObject({ avatar: 'blue' }),
+    ).toMatchObject({ avatar: 'blue', theme: 'mystic' }),
   );
+  expect(screen.getByText('Time Mystic')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Alterar equipe com favoritos'));
   expect(
     screen.getByRole('link', { name: 'Explorar Pokédex' }),
@@ -54,6 +55,7 @@ test('perfil apresenta a insígnia conquistada separada das bloqueadas', async (
     'pokemerx.profile',
     JSON.stringify({
       avatar: 'green',
+      theme: 'valor',
       teamIds: [],
       wins: 1,
       losses: 0,
@@ -71,6 +73,10 @@ test('perfil apresenta a insígnia conquistada separada das bloqueadas', async (
     </QueryClientProvider>,
   );
   expect(await screen.findByText('Boulder Badge')).toBeInTheDocument();
+  expect(
+    screen.getByRole('radio', { name: 'Amarelo · Instinct' }),
+  ).toBeChecked();
+  expect(screen.getByText('Time Instinct')).toBeInTheDocument();
   expect(screen.getByText('Boulder Badge').closest('li')).toHaveAttribute(
     'data-earned',
     'true',

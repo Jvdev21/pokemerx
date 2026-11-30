@@ -420,6 +420,7 @@ export function Arena() {
       ready={ready}
       favoritesCount={favorites.length}
       entriesCount={entries.length}
+      pageSize={pageSize}
       page={page}
       gallery={gallery}
       index={index}

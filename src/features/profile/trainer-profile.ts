@@ -1,9 +1,13 @@
 import { DIFFICULTIES, type Difficulty } from '@/features/arena/battle-engine';
 
-export const AVATARS = ['red', 'blue', 'green'] as const;
+export const AVATARS = ['red', 'blue', 'yellow'] as const;
 export type TrainerAvatarId = (typeof AVATARS)[number];
-export const TRAINER_THEMES = ['valor', 'mystic', 'instinct'] as const;
-export type TrainerTheme = (typeof TRAINER_THEMES)[number];
+export const AVATAR_TEAMS = {
+  red: 'valor',
+  blue: 'mystic',
+  yellow: 'instinct',
+} as const;
+export type TrainerTheme = (typeof AVATAR_TEAMS)[TrainerAvatarId];
 
 export interface TrainerProfile {
   avatar: TrainerAvatarId;
@@ -16,7 +20,7 @@ export interface TrainerProfile {
 
 export const EMPTY_PROFILE: TrainerProfile = {
   avatar: 'red',
-  theme: 'mystic',
+  theme: AVATAR_TEAMS.red,
   teamIds: [],
   wins: 0,
   losses: 0,
@@ -73,9 +77,10 @@ export function parseTrainerProfile(
       const data: unknown = JSON.parse(raw);
       if (data && typeof data === 'object' && !Array.isArray(data)) {
         const item = data as Record<string, unknown>;
-        const avatar = AVATARS.find((value) => value === item.avatar) ?? 'red';
-        const theme =
-          TRAINER_THEMES.find((value) => value === item.theme) ?? 'mystic';
+        const avatar =
+          item.avatar === 'green'
+            ? 'yellow'
+            : (AVATARS.find((value) => value === item.avatar) ?? 'red');
         const savedBadges: unknown[] = Array.isArray(item.badges)
           ? item.badges
           : [];
@@ -90,7 +95,7 @@ export function parseTrainerProfile(
           Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : 0;
         return {
           avatar,
-          theme,
+          theme: AVATAR_TEAMS[avatar],
           teamIds: normalizeTeamIds(item.teamIds, favorites),
           wins: Math.max(count(item.wins), badges.length),
           losses: count(item.losses),

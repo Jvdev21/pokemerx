@@ -19,7 +19,7 @@ const typeNames: Record<string, string> = {
   fairy: 'Fada',
   stellar: 'Estelar',
   shadow: 'Sombra',
-  unknown: 'Desconhecido',
+  unknown: 'Tipo indefinido',
 };
 
 export function formatPokemonNumber(id: number) {

@@ -1,0 +1,294 @@
+.arena-opponent-sprite,
+.arena-player-sprite {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: min(30%, clamp(92px, 19%, 156px));
+  height: min(36%, 156px);
+  place-items: center;
+}
+.arena-opponent-sprite img,
+.arena-player-sprite img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.arena-opponent-sprite .sprite-placeholder,
+.arena-player-sprite .sprite-placeholder {
+  max-width: 100%;
+  max-height: 100%;
+}
+.arena-mobile-menu {
+  display: none;
+}
+.arena-battle {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(230px, 2fr);
+  grid-template-areas: 'heading heading' 'field commands' 'messages messages';
+  gap: 8px;
+  align-items: stretch;
+  background: #dbeaf7;
+}
+.arena-battle-heading {
+  grid-area: heading;
+  margin-bottom: 0;
+}
+.arena-battle .arena-field {
+  grid-area: field;
+  height: clamp(245px, 53dvh, 490px);
+  background-position: left bottom;
+  background-size: max(165%, 150dvh) auto;
+}
+.arena-battle .arena-actions {
+  display: contents;
+}
+.arena-command-panel {
+  grid-area: commands;
+  display: grid;
+  gap: clamp(6px, 1.5dvh, 14px);
+  align-content: center;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--color-navy);
+  border-radius: 10px;
+  background: #153b60;
+}
+.arena-command-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.arena-command-bar button {
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--color-navy);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.arena-command-bar svg {
+  flex: none;
+}
+.arena-battle .arena-attack-grid button {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 8px;
+  min-height: clamp(56px, 9dvh, 82px);
+  padding: 5px 7px 5px 11px;
+  border-color: var(--type-color, var(--color-navy));
+  background: var(--type-soft, #eef5ff);
+  color: var(--color-navy);
+  text-align: left;
+}
+.arena-battle .arena-attack-grid button:hover:not(:disabled),
+.arena-battle .arena-attack-grid button:focus-visible {
+  border-color: #b56800;
+  background: #fff2c6;
+}
+.arena-battle .arena-attack-grid button:disabled {
+  background: #d8e0e9;
+  color: #34465b;
+  opacity: 1;
+}
+.arena-move-icon {
+  grid-row: span 2;
+  align-self: center;
+  color: color-mix(in srgb, var(--type-color, var(--color-navy)) 65%, #192d50);
+}
+.arena-battle .arena-dialogue {
+  grid-area: messages;
+  min-height: 0;
+  max-height: clamp(58px, 16dvh, 150px);
+  padding: 6px 9px;
+  border-width: 2px;
+  font-size: 0.8rem;
+  overscroll-behavior: contain;
+}
+.arena-battle .arena-dialogue p:first-of-type {
+  font-weight: 750;
+}
+.arena-health-value {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-weight: 750;
+}
+.arena-battle .arena-opponent-sprite {
+  top: 11%;
+  right: 9%;
+}
+.arena-battle .arena-player-sprite {
+  bottom: max(8px, 5%);
+  left: 7%;
+}
+.arena-roster-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(42rem, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 12px;
+  overflow: auto;
+  border: 3px solid var(--color-navy);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.arena-roster-dialog::backdrop {
+  background: rgb(10 22 42 / 66%);
+}
+.arena-roster-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.arena-roster-dialog header button,
+.arena-roster-dialog .arena-rosters button {
+  min-height: 44px;
+}
+.arena-roster-dialog header button {
+  padding: 4px 10px;
+  border: 2px solid var(--color-navy);
+  border-radius: 7px;
+}
+.arena-roster-dialog .arena-rosters {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .site-shell:has(.arena-battle) .site-topbar {
+    height: auto;
+    padding-top: env(safe-area-inset-top);
+    background: #153b60;
+  }
+  .site-shell:has(.arena-battle) .topbar-inner {
+    min-height: 48px;
+    height: auto;
+    padding-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+  .site-shell:has(.arena-battle) .brand-ball {
+    width: 32px;
+    height: 32px;
+  }
+  .site-shell:has(.arena-battle) .trainer-greeting,
+  .site-shell:has(.arena-battle) .sidebar-heading {
+    display: none;
+  }
+  .site-shell:has(.arena-battle) .arena-mobile-menu {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    place-items: center;
+    color: white;
+  }
+  .site-shell:has(.arena-battle) .workspace {
+    display: block;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .site-shell:has(.arena-battle) .sidebar {
+    display: none;
+  }
+  .site-shell[data-arena-menu-open='true']:has(.arena-battle) .sidebar {
+    position: absolute;
+    z-index: 5;
+    inset-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .site-shell[data-arena-menu-open='true']:has(.arena-battle) .sidebar nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .site-shell[data-arena-menu-open='true']:has(.arena-battle) .sidebar-label {
+    display: inline;
+  }
+  .arena-battle {
+    padding: 5px;
+    gap: 5px;
+  }
+  .arena-battle-heading {
+    display: block;
+    padding: 0 3px 3px;
+  }
+  .arena-battle-heading > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .arena-battle-heading p {
+    margin: 0;
+    font-size: 0.72rem;
+  }
+  .arena-command-panel {
+    gap: 6px;
+    padding: 5px;
+  }
+  .arena-battle .arena-attack-grid button {
+    min-height: 44px;
+    font-size: 0.8rem;
+  }
+  .arena-opponent-health,
+  .arena-player-health {
+    width: min(49%, 215px);
+  }
+  .arena-health {
+    padding: 4px 6px;
+    font-size: 0.76rem;
+  }
+  .arena-health-title span {
+    font-size: 0.65rem;
+  }
+  .arena-health .type-row {
+    gap: 3px;
+    margin-block: 2px;
+  }
+  .arena-health .type-badge {
+    font-size: 0.57rem;
+  }
+  .arena-health-track {
+    height: 10px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .arena-battle {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'heading' 'field' 'commands' 'messages';
+  }
+  .arena-battle .arena-field {
+    height: clamp(198px, calc(100dvh - 335px), 380px);
+    background-size: auto 120%;
+  }
+  .arena-battle .arena-opponent-sprite,
+  .arena-battle .arena-player-sprite {
+    width: min(27%, 116px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .arena-battle {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas: 'heading heading' 'field commands' 'messages commands';
+  }
+  .arena-battle .arena-field {
+    height: clamp(142px, calc(100dvh - 176px), 330px);
+    background-size: auto 125%;
+  }
+  .arena-battle .arena-attack-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .arena-battle .arena-dialogue {
+    max-height: 54px;
+  }
+  .arena-battle .arena-opponent-sprite,
+  .arena-battle .arena-player-sprite {
+    height: 33%;
+  }
+}

@@ -13,7 +13,7 @@ import {
 } from '@/features/arena/battle-engine';
 import {
   AVATARS,
-  TRAINER_THEMES,
+  AVATAR_TEAMS,
   EMPTY_PROFILE,
   normalizeTeamIds,
   parseTrainerProfile,
@@ -65,7 +65,6 @@ interface Preferences {
   reducedMotion: boolean;
   saveTrainerName: (name: string) => void;
   saveAvatar: (avatar: TrainerAvatarId) => void;
-  saveTheme: (theme: TrainerTheme) => void;
   toggleFavorite: (id: number) => void;
   toggleTeamPokemon: (id: number) => void;
   recordArenaResult: (difficulty: Difficulty, result: 'won' | 'lost') => void;
@@ -168,12 +167,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   function saveAvatar(avatar: TrainerAvatarId) {
     if (!AVATARS.includes(avatar)) return;
-    setProfile((current) => ({ ...current, avatar }));
-  }
-
-  function saveTheme(theme: TrainerTheme) {
-    if (!TRAINER_THEMES.includes(theme)) return;
-    setProfile((current) => ({ ...current, theme }));
+    setProfile((current) => ({
+      ...current,
+      avatar,
+      theme: AVATAR_TEAMS[avatar],
+    }));
   }
 
   function toggleTeamPokemon(id: number) {
@@ -207,7 +205,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         reducedMotion,
         saveTrainerName,
         saveAvatar,
-        saveTheme,
         toggleFavorite,
         toggleTeamPokemon,
         recordArenaResult,

@@ -20,10 +20,14 @@ function Stage({
   stage,
   pokemonBySpecies,
   onSelect,
+  selectedId,
+  onSelectedReady,
 }: {
   stage: EvolutionStage;
   pokemonBySpecies: Map<number, Pokemon>;
   onSelect: (id: number) => void;
+  selectedId: number;
+  onSelectedReady: (id: number, button: HTMLButtonElement) => void;
 }) {
   const pokemon = pokemonBySpecies.get(stage.id);
   const { favorites } = usePreferences();
@@ -46,6 +50,11 @@ function Stage({
         <button
           type="button"
           className="evolution-stage"
+          aria-current={stage.id === selectedId ? 'true' : undefined}
+          ref={(button) => {
+            if (button && stage.id === selectedId)
+              onSelectedReady(stage.id, button);
+          }}
           onClick={() => onSelect(stage.id)}
         >
           <span className="evolution-sprite">
@@ -79,6 +88,8 @@ function Stage({
               stage={child}
               pokemonBySpecies={pokemonBySpecies}
               onSelect={onSelect}
+              selectedId={selectedId}
+              onSelectedReady={onSelectedReady}
             />
           ))}
         </ul>
@@ -90,9 +101,13 @@ function Stage({
 export function EvolutionTree({
   url,
   onSelect,
+  selectedId,
+  onSelectedReady,
 }: {
   url: string | null;
   onSelect: (id: number) => void;
+  selectedId: number;
+  onSelectedReady: (id: number, button: HTMLButtonElement) => void;
 }) {
   const client = useQueryClient();
   const chain = useQuery({
@@ -160,6 +175,8 @@ export function EvolutionTree({
           stage={root}
           pokemonBySpecies={pokemonBySpecies}
           onSelect={onSelect}
+          selectedId={selectedId}
+          onSelectedReady={onSelectedReady}
         />
       </ul>
     </div>

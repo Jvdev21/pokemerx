@@ -1,4 +1,9 @@
 import type { CatalogEntry } from '@/features/pokemon/catalog-data';
+import {
+  catalogTypeOptions,
+  MAX_CATALOG_TYPES,
+  splitCatalogTypes,
+} from '@/features/pokemon/catalog-type-filters';
 
 export const PAGE_SIZE = 8;
 export const MOBILE_PAGE_SIZE = 4;
@@ -18,6 +23,12 @@ export interface CatalogParams {
   page: number;
 }
 
+export const EMPTY_CATALOG_FILTERS = {
+  q: '',
+  type: '',
+  generation: '',
+} satisfies Omit<CatalogParams, 'page'>;
+
 export function normalizeSearch(value: string) {
   return value.trim().replace(/\s+/g, ' ');
 }
@@ -32,7 +43,17 @@ export function parseCatalogParams(search: URLSearchParams): CatalogParams {
 
   return {
     q: normalizeSearch(search.get('q') ?? '').slice(0, 80),
-    type: normalizeOption(search.get('type')),
+    type: [
+      ...new Set(
+        search
+          .getAll('type')
+          .flatMap((value) => value.split(','))
+          .map(normalizeOption)
+          .filter(Boolean),
+      ),
+    ]
+      .slice(0, MAX_CATALOG_TYPES)
+      .join(','),
     generation: normalizeOption(search.get('generation')),
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
@@ -41,7 +62,8 @@ export function parseCatalogParams(search: URLSearchParams): CatalogParams {
 export function serializeCatalogParams(params: CatalogParams) {
   const search = new URLSearchParams();
   if (params.q) search.set('q', params.q);
-  if (params.type) search.set('type', params.type);
+  for (const type of splitCatalogTypes(params.type))
+    search.append('type', type);
   if (params.generation) search.set('generation', params.generation);
   if (params.page > 1) search.set('page', String(params.page));
   return search.toString();
@@ -64,12 +86,17 @@ export function updateCatalogParams(
 
 export function validateCatalogOptions(
   params: CatalogParams,
-  types: ReadonlyArray<{ name: string }>,
+  types: readonly { name: string }[],
   generations: ReadonlyArray<{ name: string }>,
 ): CatalogParams {
+  const allowedTypes = new Set(
+    catalogTypeOptions(types).map(({ name }) => name),
+  );
   return {
     ...params,
-    type: types.some(({ name }) => name === params.type) ? params.type : '',
+    type: splitCatalogTypes(params.type)
+      .filter((type) => allowedTypes.has(type))
+      .join(','),
     generation: generations.some(({ name }) => name === params.generation)
       ? params.generation
       : '',
@@ -79,13 +106,14 @@ export function validateCatalogOptions(
 export function filterCatalog(
   entries: CatalogEntry[],
   q: string,
-  typeIds?: Set<number>,
+  typeIds?: Set<number> | Set<number>[],
   generationIds?: Set<number>,
 ) {
   const normalized = normalizeSearch(q).toLowerCase();
   const numeric = normalized.match(/^#?0*(\d+)$/);
   const exactId = numeric ? Number(numeric[1]) : null;
   const text = normalized.replace(/\s+/g, '-');
+  const typeSets = Array.isArray(typeIds) ? typeIds : typeIds ? [typeIds] : [];
 
   return entries
     .filter((entry) => {
@@ -95,7 +123,7 @@ export function filterCatalog(
           entry.speciesName.toLowerCase().includes(text);
       return (
         matchesSearch &&
-        (!typeIds || typeIds.has(entry.pokemonId)) &&
+        typeSets.every((ids) => ids.has(entry.pokemonId)) &&
         (!generationIds || generationIds.has(entry.id))
       );
     })

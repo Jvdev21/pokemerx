@@ -6,6 +6,7 @@ import {
   CircleDot,
   Home,
   Info,
+  Menu,
   Pencil,
   Star,
   Swords,
@@ -29,9 +30,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { ready, trainerName, favorites, avatar, theme } = usePreferences();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [arenaMenuOpen, setArenaMenuOpen] = useState(false);
 
   return (
-    <div className="site-shell">
+    <div className="site-shell" data-arena-menu-open={arenaMenuOpen}>
       <header className="site-topbar">
         <Container className="topbar-inner">
           <Link
@@ -68,13 +70,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Pencil size={12} aria-hidden="true" /> Alterar nome
             </Link>
           </div>
+          <button
+            type="button"
+            className="arena-mobile-menu"
+            aria-label="Menu principal"
+            aria-expanded={arenaMenuOpen}
+            aria-controls="site-sidebar"
+            onClick={() => setArenaMenuOpen((open) => !open)}
+          >
+            <Menu size={24} aria-hidden="true" />
+          </button>
         </Container>
       </header>
 
       <Container
         className={`workspace${sidebarCollapsed ? ' workspace--sidebar-collapsed' : ''}`}
       >
-        <aside className="sidebar" aria-label="Navegação principal">
+        <aside
+          id="site-sidebar"
+          className="sidebar"
+          aria-label="Navegação principal"
+        >
           <div className="sidebar-heading">
             <p className="sidebar-title">Menu principal</p>
             <button
@@ -113,6 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     : label
                 }
                 title={label}
+                onClick={() => setArenaMenuOpen(false)}
               >
                 <span className="sidebar-icon" aria-hidden="true">
                   {href === '/pokedex' ? (

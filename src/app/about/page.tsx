@@ -32,8 +32,8 @@ export default function AboutPage() {
             </p>
             <p>
               <Search size={15} aria-hidden="true" /> Busque parte do nome ou o
-              número exato, como <strong>#025</strong>. Combine tipo e geração;
-              a paginação acompanha os filtros.
+              número exato, como <strong>#025</strong>. Combine até dois tipos e
+              geração; a paginação acompanha os filtros.
             </p>
           </details>
           <details>

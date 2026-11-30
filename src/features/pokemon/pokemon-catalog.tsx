@@ -1,22 +1,21 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, SlidersHorizontal, Trophy, X } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import {
-  getGenerationSpeciesIds,
-  getPokemonTypeIds,
   loadCatalogIndex,
   loadCatalogPage,
 } from '@/features/pokemon/catalog-data';
+import { CatalogFilterControls } from '@/features/pokemon/catalog-filter-controls';
 import { CatalogPagination } from '@/features/pokemon/catalog-pagination';
 import {
   filterCatalog,
+  EMPTY_CATALOG_FILTERS,
   paginateCatalog,
-  validateCatalogOptions,
 } from '@/features/pokemon/catalog-utils';
 import {
   PokemonCard,
@@ -24,15 +23,11 @@ import {
 } from '@/features/pokemon/pokemon-card';
 import { PokemonDetailArea } from '@/features/pokemon/pokemon-detail-area';
 import { translatePokemonType } from '@/features/pokemon/pokemon-visual';
+import { useCatalogFilters } from '@/features/pokemon/use-catalog-filters';
 import { useCatalogUrl } from '@/features/pokemon/use-catalog-url';
 import { useCatalogPageSize } from '@/features/pokemon/use-responsive-page-size';
 import { usePreferences } from '@/features/profile/preferences';
-import { listAllPokeApiResources, pokeApi } from '@/services/poke-api';
 import { queryKeys } from '@/services/query-keys';
-
-function generationLabel(name: string) {
-  return `Geração ${name.replace('generation-', '').toUpperCase()}`;
-}
 
 export function PokemonCatalog() {
   const queryClient = useQueryClient();
@@ -48,57 +43,21 @@ export function PokemonCatalog() {
     queryKey: queryKeys.catalogIndex(),
     queryFn: ({ signal }) => loadCatalogIndex(signal),
   });
-  const types = useQuery({
-    queryKey: queryKeys.types(),
-    queryFn: ({ signal }) => listAllPokeApiResources('type', signal),
-  });
-  const generations = useQuery({
-    queryKey: queryKeys.generations(),
-    queryFn: ({ signal }) => listAllPokeApiResources('generation', signal),
-  });
-
-  const validated = validateCatalogOptions(
-    params,
-    types.data ?? [],
-    generations.data ?? [],
-  );
-  const activeType = validated.type;
-  const activeGeneration = validated.generation;
-  const typeMembers = useQuery({
-    queryKey: queryKeys.type(activeType),
-    queryFn: ({ signal }) => pokeApi.type(activeType, signal),
-    enabled: Boolean(activeType),
-  });
-  const generationMembers = useQuery({
-    queryKey: queryKeys.generation(activeGeneration),
-    queryFn: ({ signal }) => pokeApi.generation(activeGeneration, signal),
-    enabled: Boolean(activeGeneration),
-  });
-
-  const loadError =
-    catalog.error ??
-    types.error ??
-    generations.error ??
-    (activeType ? typeMembers.error : null) ??
-    (activeGeneration ? generationMembers.error : null);
-  const ready =
-    catalog.isSuccess &&
-    types.isSuccess &&
-    generations.isSuccess &&
-    (!activeType || typeMembers.isSuccess) &&
-    (!activeGeneration || generationMembers.isSuccess);
-  const typeIds = typeMembers.data
-    ? getPokemonTypeIds(typeMembers.data.pokemon)
-    : undefined;
-  const generationIds = generationMembers.data
-    ? getGenerationSpeciesIds(generationMembers.data.pokemon_species)
-    : undefined;
+  const filters = useCatalogFilters(params);
+  const {
+    activeType,
+    selectedTypes,
+    activeGeneration,
+    typeIds,
+    generationIds,
+    gymTargets,
+  } = filters;
+  const [firstType] = selectedTypes;
+  const loadError = catalog.error ?? filters.error;
+  const ready = catalog.isSuccess && filters.ready;
   const filtered = ready
     ? filterCatalog(catalog.data, params.q, typeIds, generationIds)
     : [];
-  const gymTargets = typeMembers.data?.damage_relations.double_damage_to
-    .slice(0, 3)
-    .map(({ name }) => translatePokemonType(name));
   const page = paginateCatalog(filtered, params.page, pageSize);
   const pageDetails = useQuery({
     queryKey: queryKeys.catalogPage(
@@ -144,11 +103,7 @@ export function PokemonCatalog() {
 
   function retry() {
     if (catalog.isError) void catalog.refetch();
-    if (types.isError) void types.refetch();
-    if (generations.isError) void generations.refetch();
-    if (activeType && typeMembers.isError) void typeMembers.refetch();
-    if (activeGeneration && generationMembers.isError)
-      void generationMembers.refetch();
+    filters.retry();
     if (pageDetails.isError || allCardsFailed) void pageDetails.refetch();
   }
 
@@ -163,104 +118,27 @@ export function PokemonCatalog() {
   return (
     <div className="catalog-layout">
       <section className="catalog-panel" aria-labelledby="catalog-title">
-        <div className="catalog-toolbar" id="catalog-filters">
-          <div className="search-field">
-            <Search size={20} aria-hidden="true" />
-            <label className="sr-only" htmlFor="pokemon-search">
-              Buscar por nome ou número
-            </label>
-            <input
-              ref={inputRef}
-              id="pokemon-search"
-              type="search"
-              maxLength={80}
-              defaultValue={params.q}
-              onInput={onSearchInput}
-              placeholder="Buscar por nome ou número..."
-            />
-          </div>
-          <div className="filter-field">
-            <SlidersHorizontal size={19} aria-hidden="true" />
-            <label className="sr-only" htmlFor="type-filter">
-              Filtrar por tipo
-            </label>
-            <select
-              id="type-filter"
-              value={activeType}
-              disabled={!types.isSuccess}
-              onChange={(event) => change({ type: event.target.value })}
-            >
-              <option value="">Tipo: Todos</option>
-              {types.data
-                ?.toSorted((a, b) =>
-                  translatePokemonType(a.name).localeCompare(
-                    translatePokemonType(b.name),
-                    'pt-BR',
-                  ),
-                )
-                .map(({ name }) => (
-                  <option key={name} value={name}>
-                    {translatePokemonType(name)}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="filter-field">
-            <Trophy size={19} aria-hidden="true" />
-            <label className="sr-only" htmlFor="generation-filter">
-              Filtrar por geração
-            </label>
-            <select
-              id="generation-filter"
-              value={activeGeneration}
-              disabled={!generations.isSuccess}
-              onChange={(event) => change({ generation: event.target.value })}
-            >
-              <option value="">Geração: Todas</option>
-              {generations.data?.map(({ name }) => (
-                <option key={name} value={name}>
-                  {generationLabel(name)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {activeFilters && (
-          <div className="active-filters" aria-label="Filtros ativos">
-            {params.q && (
-              <button type="button" onClick={() => change({ q: '' })}>
-                Busca: {params.q} <X size={14} aria-hidden="true" />
-              </button>
-            )}
-            {activeType && (
-              <button type="button" onClick={() => change({ type: '' })}>
-                {translatePokemonType(activeType)}{' '}
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
-            {activeGeneration && (
-              <button type="button" onClick={() => change({ generation: '' })}>
-                {generationLabel(activeGeneration)}{' '}
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
-            <Button
-              variant="secondary"
-              className="clear-filters"
-              onClick={() => change({ q: '', type: '', generation: '' })}
-            >
-              Limpar filtros
-            </Button>
-          </div>
-        )}
-        {activeType && ready && filtered.length > 0 && (
+        <CatalogFilterControls
+          q={params.q}
+          activeFilters={activeFilters}
+          selectedTypes={selectedTypes}
+          activeGeneration={activeGeneration}
+          typeOptions={filters.typeOptions}
+          generationOptions={filters.generationOptions}
+          typesPending={filters.typesPending}
+          generationsReady={filters.generationsReady}
+          inputRef={inputRef}
+          onSearchInput={onSearchInput}
+          change={change}
+        />
+        {firstType && ready && filtered.length > 0 && (
           <aside className="gym-tip" aria-label="Sugestões para ginásios">
             <Trophy size={18} aria-hidden="true" />
             <p>
               <strong>Sugestão para ginásios:</strong>{' '}
               {gymTargets?.length
-                ? `Ataques do tipo ${translatePokemonType(activeType)} têm vantagem contra ${gymTargets.join(', ')}.`
-                : `A PokéAPI não indica vantagem ofensiva direta para o tipo ${translatePokemonType(activeType)}.`}
+                ? `Ataques do tipo ${translatePokemonType(firstType)} têm vantagem contra ${gymTargets.join(', ')}.`
+                : `A PokéAPI não indica vantagem ofensiva direta para o tipo ${translatePokemonType(firstType)}.`}
               <span>
                 {' '}
                 No filtro atual:{' '}
@@ -312,7 +190,7 @@ export function PokemonCatalog() {
             {activeFilters && (
               <Button
                 variant="secondary"
-                onClick={() => change({ q: '', type: '', generation: '' })}
+                onClick={() => change(EMPTY_CATALOG_FILTERS)}
               >
                 Limpar filtros
               </Button>
