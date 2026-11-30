@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Star, X } from 'lucide-react';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getResourceId } from '@/features/pokemon/catalog-data';
 import { getDescription } from '@/features/pokemon/description-utils';
@@ -25,22 +24,27 @@ const statNames: Record<string, string> = {
   speed: 'Velocidade',
 };
 
+export type DetailTab = 'overview' | 'stats' | 'evolution' | 'moves';
+
 export function PokemonDetails({
   pokemon,
   headingId,
   onClose,
   onSelectEvolution,
+  onEvolutionReady,
   favoritesView = false,
+  tab,
+  onTabChange,
 }: {
   pokemon: Pokemon;
   headingId: string;
   onClose?: () => void;
   onSelectEvolution: (id: number) => void;
+  onEvolutionReady: (id: number, button: HTMLButtonElement) => void;
   favoritesView?: boolean;
+  tab: DetailTab;
+  onTabChange: (tab: DetailTab) => void;
 }) {
-  const [tab, setTab] = useState<'overview' | 'stats' | 'evolution' | 'moves'>(
-    'overview',
-  );
   const { favorites, reducedMotion, toggleFavorite } = usePreferences();
   const favoriteId = getResourceId(pokemon.species.url, 'pokemon-species');
   const favorite = favorites.includes(favoriteId);
@@ -111,7 +115,7 @@ export function PokemonDetails({
             key={key}
             type="button"
             aria-pressed={tab === key}
-            onClick={() => setTab(key)}
+            onClick={() => onTabChange(key)}
           >
             {label}
           </button>
@@ -217,6 +221,8 @@ export function PokemonDetails({
           {species.data && (
             <EvolutionTree
               url={species.data.evolution_chain?.url ?? null}
+              selectedId={favoriteId}
+              onSelectedReady={onEvolutionReady}
               onSelect={onSelectEvolution}
             />
           )}

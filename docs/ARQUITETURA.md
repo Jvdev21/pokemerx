@@ -1,8 +1,10 @@
 # Arquitetura do PokéMERX
 
+Para instalar e executar o projeto, consulte o [README](../README.md). Para instruções de uso, consulte o [Guia de Jogo](GUIA_DE_JOGO.md).
+
 ## Visão geral
 
-Aplicação exclusivamente frontend em Next.js App Router, React e TypeScript strict. As rotas são renderizadas pelo Next.js; componentes interativos usam `use client`. Não há backend, banco de dados ou autenticação. Dados de Pokémon vêm somente da [PokéAPI REST](https://pokeapi.co/docs/v2). Preferências pessoais ficam no `localStorage` e não são enviadas à API.
+Aplicação frontend em Next.js App Router, React e TypeScript em modo estrito. O Next.js gera as páginas, e os componentes interativos consultam diretamente a [PokéAPI REST](https://pokeapi.co/docs/v2). O projeto dispensa backend próprio, banco de dados e autenticação. As preferências pessoais ficam no navegador.
 
 | Caminho                 | Responsabilidade                                                                         |
 | ----------------------- | ---------------------------------------------------------------------------------------- |
@@ -17,69 +19,89 @@ Aplicação exclusivamente frontend em Next.js App Router, React e TypeScript st
 | `src/constants/`        | URL base da API                                                                          |
 | `tests/`                | Testes determinísticos, sem dependência da disponibilidade da API                        |
 
-## Fluxo do catálogo
+## Integração REST e fluxo do catálogo
 
-`poke-api.ts` centraliza o `fetch`, a validação de resposta, as URLs permitidas e os erros. `catalog-data.ts` carrega as listas leves de `/pokemon-species` e `/pokemon`, forma um índice ordenado por ID de espécie e resolve a variedade padrão quando necessário. `catalog-utils.ts` normaliza a busca, cruza os conjuntos de tipo e geração e pagina os resultados. A busca numérica é exata; a textual aceita parte do nome, sem distinção de caixa. Em desktop/tablet, a Pokédex exibe 8 itens por página e Favoritos exibe 24; no celular, ambas exibem 4. Mudanças de largura preservam o primeiro item visível.
+1. `poke-api.ts` centraliza o `fetch`, os sinais de cancelamento, a validação das respostas e os erros. `catalog-data.ts` consulta `/pokemon-species` e `/pokemon` usando o total informado pela API e monta um índice ordenado por ID de espécie.
+2. `use-catalog-filters.ts` consulta os conjuntos de `/type/{name}` e `/generation/{name}`. `catalog-utils.ts` aplica busca textual parcial ou numérica exata e intersecta os conjuntos de tipos e geração antes de paginar.
+3. `loadCatalogPage` busca os detalhes da página visível com até quatro consultas em paralelo. A Pokédex exibe 8 itens no desktop e tablet, e 4 no celular. Favoritos exibe 24 e 4. Ao redimensionar, a página é ajustada para manter o item que iniciava a página anterior dentro dos resultados visíveis.
 
-`use-catalog-url.ts` lê e atualiza `q`, `type`, `generation` e `page`. A digitação atualiza o campo imediatamente; após 300 ms a busca substitui a entrada atual do histórico. Mudanças de filtros ou busca retornam à primeira página; parâmetros inválidos são normalizados. A Pokédex pede detalhes apenas para os itens da página visível, com no máximo quatro trabalhadores simultâneos. Favoritos, perfil e Arena reutilizam a mesma função e o mesmo QueryClient.
+`use-catalog-url.ts` lê e atualiza `q`, `type`, `generation` e `page`. O campo responde à digitação imediatamente. Após 300 ms, a busca substitui a entrada atual do histórico. Mudanças de busca ou filtro retornam à primeira página. Parâmetros inválidos são normalizados. Favoritos, perfil e Arena reutilizam o carregamento de detalhes e o mesmo `QueryClient`.
 
 O índice representa espécies em sua variedade padrão. Formas alternativas não aparecem como entradas próprias. A correspondência inicial entre ID de espécie e ID de Pokémon segue o padrão atual da PokéAPI e é conferida ao carregar os itens visíveis; a espécie fornece `varieties.is_default` como alternativa quando necessário. Essa dependência está documentada como limitação, sem chamadas individuais para montar o índice inteiro.
+
+`catalog-filter-controls.tsx` renderiza a busca, os seletores e os chips. `use-catalog-filters.ts` coordena o carregamento das opções e a nova tentativa em caso de falha. `catalog-type-filters.ts` limita a seleção a dois tipos, aceita a remoção individual e exclui da lista os tipos especiais `unknown`, `shadow` e `stellar`. A URL usa `type` repetido para dois tipos e continua compatível com um tipo só.
 
 ## Detalhes e evoluções
 
 Ao selecionar um Pokémon, `PokemonDetailArea` abre um modal responsivo. `PokemonDetails` consulta a espécie pela URL retornada por `/pokemon/{id}`. `description-utils.ts` escolhe uma descrição não vazia em português, depois inglês, normaliza caracteres de controle e espaços; a interface informa quando mostra inglês e trata ausência de texto. Não há tradução externa.
 
-`evolution-utils.ts` percorre recursivamente `chain.evolves_to`, mantendo ramificações e condições. `evolution-tree.tsx` apresenta a cadeia e permite selecionar outra espécie, inclusive fora da página atual. Espécies sem evolução e cadeia ausente têm tratamento próprio. A aba de ataques em Favoritos lê os métodos de aprendizado do Pokémon e carrega somente os movimentos visíveis da PokéAPI; valores de poder e precisão são os atuais do endpoint, não uma reconstrução histórica.
+`evolution-utils.ts` percorre recursivamente `chain.evolves_to`, mantendo ramificações e condições. `evolution-tree.tsx` permite selecionar qualquer espécie da árvore, inclusive fora da página atual. Cada árvore parte da raiz e usa `aria-current` para indicar o Pokémon selecionado. A aba ativa pertence ao modal e é preservada ao trocar de espécie. Espécies sem evolução e cadeias ausentes têm tratamento próprio.
+
+A aba **Ataques** de Favoritos usa `moves.version_group_details` para apresentar métodos de aprendizado por grupo de versões. A consulta carrega até oito movimentos por página. Poder, precisão, PP, tipo e categoria vêm do endpoint atual de cada movimento.
+
+`PokemonSprite` usa os sprites da API, com alternativas entre gerações, ilustração oficial e um marcador local. Na ficha e na Arena, usa animação quando disponível e respeita `prefers-reduced-motion`. O jogador na Arena usa a vista traseira quando a PokéAPI fornece essa imagem.
 
 ## Cache e requisições
 
-`QueryProvider` define `staleTime` de 24 horas e `gcTime` de uma hora para dados pouco mutáveis. A janela não provoca refetch ao recuperar foco. O retry é limitado a uma nova tentativa para falhas transitórias, sem repetir abortos ou HTTP 4xx. `query-keys.ts` centraliza as chaves de índice, página, Pokémon, espécie, evolução, tipo, geração, movimentos e preparação da Arena. O `QueryClient` deduplica consultas idênticas entre rotas.
+`QueryProvider` define `staleTime` de 24 horas e `gcTime` de uma hora para dados pouco mutáveis. A janela não provoca refetch ao recuperar foco. Falhas transitórias permitem até duas novas tentativas. Cancelamentos e HTTP 4xx ficam fora do retry. `query-keys.ts` centraliza as chaves de índice, página, Pokémon, espécie, evolução, tipo, geração, movimentos e preparação da Arena. O `QueryClient` deduplica consultas idênticas entre rotas.
 
 Consultas recebem `AbortSignal`; a página de cards combina o sinal da página com o da consulta individual. A fila deixa de iniciar novos detalhes após cancelamento. A preparação exclusiva de uma batalha é cancelada e removida ao sair ou abandonar, enquanto Pokémon, espécies, tipos e movimentos permanecem elegíveis a reutilização no cache. Não há cache persistido em disco, Service Worker ou proxy.
 
-## Arena e perfil
+## Arena e motor de batalha
 
-`arena-data.ts` prepara equipes e relações de tipo usando dados reais da PokéAPI, com amostragem e concorrência limitadas. `battle-engine.ts` contém funções puras para dano, efetividade, escolha e resolução de turnos, troca, HP, PP, dificuldades e dicas após derrota. `arena.tsx` coordena consultas, estado temporário, animação, resultado e confirmação de abandono. `arena-setup.tsx` e `arena-battle.tsx` apresentam preparação e confronto. A Arena é opcional e não muda os dados oficiais do catálogo.
+`arena-data.ts` prepara equipes e relações de tipo usando dados reais da PokéAPI, com amostragem e concorrência limitadas. `battle-engine.ts` contém funções puras para dano, efetividade, escolha e resolução de turnos, troca, HP, PP, dificuldades e dicas após derrota. `arena.tsx` coordena consultas, estado temporário, animação, resultado e confirmação de abandono. `arena-setup.tsx` apresenta a preparação. `arena-battle.tsx` compõe o campo e o HP (`arena-battlefield.tsx`), os controles (`arena-battle-controls.tsx`), o diálogo de equipes (`arena-roster-dialog.tsx`) e as mensagens (`arena-battle-messages.tsx`). A Arena é opcional e não muda os dados oficiais do catálogo.
 
-`PreferencesProvider` é a fonte única para favoritos, nome, avatar, tema, equipe, vitórias, derrotas e insígnias. A leitura do `localStorage` ocorre após a montagem para evitar divergência de hidratação. Dados inválidos são filtrados. Equipe aceita até três IDs distintos que ainda estejam nos favoritos; ao remover um favorito, sua vaga é liberada. Perfis anteriores sem tema recebem Mystic, e o progresso legado da Arena é migrado sem inventar confrontos. A conclusão de uma batalha registra vitória ou derrota; abandono não registra resultado. O cache remoto não apaga o progresso local.
+- **Preparação:** cada equipe tem três Pokémon. A do jogador vem dos favoritos. A equipe adversária é escolhida entre até cinco candidatos de cada uma das gerações I, IV e VII, conforme a força média da equipe do jogador e a dificuldade. A amostragem limita chamadas e pode produzir diferenças de força entre equipes.
+- **Movimentos:** a preparação escolhe um grupo de versões disponível para cada Pokémon. Analisa até 20 movimentos em lotes de quatro e seleciona até quatro ataques ofensivos, priorizando poder e variedade de tipos.
+- **Motor:** usa nível fixo 50, sem IV, EV ou natureza. O HP máximo é o atributo base mais 60, e os demais atributos recebem 5 pontos. A base do dano é `(22 × poder × ataque / defesa) / 50 + 2`. Ataque e defesa são os da categoria física ou especial. A base é multiplicada pela efetividade, pelo bônus de mesmo tipo de 1,5 quando aplicável e pela variação de 0,85 a 1. O dano é arredondado para baixo, com mínimo de 1 quando o alvo não é imune. Velocidade define a ordem, e empates são sorteados.
+- **Dificuldade:** Fácil e Normal sorteiam um dos ataques disponíveis. Difícil prioriza a efetividade. Mestre também pondera poder e precisão.
+- **Estado:** os integrantes mantêm HP e PP próprios durante o confronto. A interface muda de disposição conforme o tamanho e a orientação da tela sem recriar o estado da batalha.
+
+## Perfil e persistência
+
+`PreferencesProvider` é a fonte única para favoritos, nome, avatar, tema, equipe, vitórias, derrotas e insígnias. A leitura do `localStorage` ocorre após a montagem para evitar divergência de hidratação. Dados inválidos são filtrados. A equipe aceita até três IDs distintos que ainda estejam nos favoritos. Ao remover um favorito, sua vaga é liberada. O avatar define o tema em todas as leituras e alterações do perfil. O identificador legado `green` é migrado para `yellow`.
+
+A conclusão de uma batalha registra vitória ou derrota. O abandono descarta apenas o confronto em memória. A migração do progresso legado registra o mínimo de vitórias indicado pelos desbloqueios anteriores. Consultas e cache remoto ficam separados das preferências persistidas.
 
 ## Interface e qualidade
 
-`globals.css` contém tokens, estilos globais, páginas e regras responsivas em ordem de cascata. É o maior arquivo do projeto; a separação física foi adiada para preservar a identidade aprovada sem uma comparação visual automatizada. A coleção de favoritos usa grid baseado na largura disponível, e os sprites respeitam a largura da célula. Layouts menores compactam a navegação e o modal de detalhes. Estados de loading, vazio, erro e nova tentativa existem no catálogo e nas consultas relevantes.
+`arena-selection.css` define quatro colunas para até 12 Pokémon no desktop e tablet, e duas colunas para até quatro no celular. O limite da página e o breakpoint de 600 px acompanham `useResponsivePageSize`. Quando preparação e equipe aparecem lado a lado, o grid usa a altura do painel vizinho e distribui as filas igualmente. No layout empilhado, a grade usa a altura natural das células.
 
-Componentes usam HTML semântico, nomes e labels acessíveis, foco visível e `prefers-reduced-motion`. O diálogo de abandono contém foco e responde a Escape; o navegador controla a confirmação nativa ao fechar ou atualizar a aba. A responsividade e as funcionalidades foram aprovadas pelo usuário em teste manual; a paginação móvel alterada nesta etapa requer sua última conferência local.
+`globals.css` mantém os tokens, a base compartilhada e os estilos existentes. O layout raiz carrega `arena-battle.css`, `arena-selection.css` e `catalog-filters.css` após a base, de modo que as regras específicas mantenham a precedência. As regras do seletor de tipos e dos chips ficam juntas na mesma folha. A Arena mantém o mesmo componente de batalha nas duas orientações, com uma coluna em retrato e campo e controles lado a lado em paisagem e no desktop. A seleção da equipe usa um diálogo nativo. Estados de carregamento, vazio, erro e nova tentativa existem no catálogo e nas consultas relevantes.
 
-Os testes usam Vitest e React Testing Library. Funções de filtros, descrição, evolução e motor são testadas com dados determinísticos; consultas REST são simuladas nos testes. Execute `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test` e `npm run build` antes da publicação.
+Componentes usam HTML semântico, rótulos acessíveis, foco visível e `prefers-reduced-motion`. O diálogo de abandono contém foco e responde a Escape. O navegador controla a confirmação nativa ao fechar ou atualizar a aba.
+
+Os testes usam Vitest, React Testing Library e jsdom. Funções de filtros, descrição, evolução e motor usam dados determinísticos. As consultas REST são simuladas nas suítes. Os comandos de validação estão na seção [Tecnologias e scripts](../README.md#tecnologias-e-scripts).
 
 ## Manutenção
 
-Ao acrescentar um campo da PokéAPI, ajuste primeiro o contrato mínimo em `src/types/pokemon.ts`, depois a transformação e seu teste. Para uma nova consulta, reutilize `poke-api.ts`, adicione uma chave estável em `query-keys.ts` e passe o sinal de cancelamento. Não coloque dados remotos no `localStorage`. Para mudanças de apresentação, preserve os tokens e teste as larguras de notebook e celular antes de alterar a ordem das regras CSS. Não publique URLs de deploy ou resultados de teste sem confirmação real.
+Ao acrescentar um campo da PokéAPI, ajuste o contrato em `src/types/pokemon.ts`, depois a transformação e seu teste. Para uma nova consulta, reutilize `poke-api.ts`, adicione uma chave estável em `query-keys.ts` e passe o sinal de cancelamento. Mantenha os dados remotos no `QueryClient` e as preferências no `localStorage`. Ao editar os estilos, preserve a ordem das folhas e confira a interface em notebook e celular.
 
 ## Conformidade com o desafio
 
-Classificações abaixo se baseiam na implementação e nos testes locais. “Dependente de validação manual” não significa falha conhecida; “dependente de publicação” ainda exige GitHub público e Vercel verificados.
+As evidências abaixo se referem à versão de entrega. A aplicação está na [Vercel](https://pokemerx.vercel.app) e o código está no [repositório público](https://github.com/Jvdev21/pokemerx).
 
-| Requisito obrigatório                                  | Situação                       | Evidência                                                                              |
-| ------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
-| Frontend, React, Next.js, TypeScript                   | Atendido                       | `src/app/`, `tsconfig.json` strict; sem servidor próprio                               |
-| PokéAPI REST exclusiva                                 | Atendido                       | `src/services/poke-api.ts`, `src/constants/api.ts`; testes de erro/URL                 |
-| Catálogo com imagem, nome, número e todos os tipos     | Atendido                       | `pokemon-card.tsx`, `pokemon-sprite.tsx`, `catalog-data.ts`; testes de card e fallback |
-| Paginação funcional                                    | Atendido                       | `catalog-utils.ts`, `catalog-pagination.tsx`; testes de limites e filtros              |
-| Detalhes e descrição da espécie                        | Atendido                       | `pokemon-details.tsx`, `description-utils.ts`; testes de idioma e fallback             |
-| Evolução completa, ramificações e espécie sem evolução | Atendido                       | `evolution-utils.ts`, `evolution-tree.tsx`; testes de árvores                          |
-| Busca por nome e número no catálogo inteiro            | Atendido                       | `catalog-utils.ts`; testes de busca parcial e número com zeros                         |
-| Filtro por tipo combinado com busca e paginação        | Atendido                       | `pokemon-catalog.tsx`, `catalog-utils.ts`; testes de interseção                        |
-| Loading, vazio, erro e recuperação                     | Atendido                       | catálogo, detalhes, `ErrorState`, `EmptyState`; testes de falha e estados              |
-| Uso responsivo em celular e desktop                    | Dependente de validação manual | Regras em `globals.css`; inspeção visual real pendente                                 |
-| README completo                                        | Atendido localmente            | `README.md`, este documento e guia de uso                                              |
-| Deploy funcional e GitHub público                      | Dependente de publicação       | Nenhuma URL de produção confirmada; publicação proibida nesta etapa                    |
+| Requisito obrigatório                                  | Situação | Evidência                                                                                     |
+| ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| Frontend, React, Next.js, TypeScript                   | Atendido | `src/app/`, `tsconfig.json` strict; sem servidor próprio                                      |
+| PokéAPI REST exclusiva                                 | Atendido | `src/services/poke-api.ts`, `src/constants/api.ts`; testes de erro/URL                        |
+| Catálogo com imagem, nome, número e todos os tipos     | Atendido | `pokemon-card.tsx`, `pokemon-sprite.tsx`, `catalog-data.ts`; testes de card e fallback        |
+| Paginação funcional                                    | Atendido | `catalog-utils.ts`, `catalog-pagination.tsx`; testes de limites e filtros                     |
+| Detalhes e descrição da espécie                        | Atendido | `pokemon-details.tsx`, `description-utils.ts`; testes de idioma e fallback                    |
+| Evolução completa, ramificações e espécie sem evolução | Atendido | `evolution-utils.ts`, `evolution-tree.tsx`; testes de árvores                                 |
+| Busca por nome e número no catálogo inteiro            | Atendido | `catalog-utils.ts`; testes de busca parcial e número com zeros                                |
+| Filtro por tipo combinado com busca e paginação        | Atendido | `pokemon-catalog.tsx`, `catalog-utils.ts`; testes de interseção                               |
+| Loading, vazio, erro e recuperação                     | Atendido | catálogo, detalhes, `ErrorState`, `EmptyState`; testes de falha e estados                     |
+| Uso responsivo em celular e desktop                    | Atendido | CSS responsivo, testes de paginação e estado da batalha e validação manual                    |
+| README completo                                        | Atendido | README, guia de jogo e documentação técnica                                                   |
+| Deploy funcional e GitHub público                      | Atendido | [Vercel](https://pokemerx.vercel.app) e [GitHub público](https://github.com/Jvdev21/pokemerx) |
 
-| Diferencial                     | Situação                 | Evidência                                                                               |
-| ------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| Busca parcial e debounce        | Atendido                 | `catalog-utils.ts`, `use-catalog-url.ts`; testes                                        |
-| Estado na URL e histórico       | Parcialmente atendido    | Leitura, normalização e testes de URL; voltar/avançar reais pendentes de teste manual   |
-| Favoritos persistidos           | Atendido                 | `preferences.tsx`; testes de persistência e dados inválidos                             |
-| Filtro por geração              | Atendido                 | `pokemon-catalog.tsx`, `catalog-utils.ts`; testes combinados                            |
-| Testes automatizados            | Atendido                 | `tests/`; suíte Vitest executável por `npm run test`                                    |
-| Acessibilidade                  | Parcialmente atendido    | Labels, foco, modal e movimento reduzido no código; navegação real por teclado pendente |
-| Histórico de commits organizado | Dependente de publicação | Histórico existente preservado; nenhum commit executado nesta etapa                     |
+| Diferencial                     | Situação              | Evidência                                                                               |
+| ------------------------------- | --------------------- | --------------------------------------------------------------------------------------- |
+| Busca parcial e debounce        | Atendido              | `catalog-utils.ts`, `use-catalog-url.ts`; testes                                        |
+| Estado na URL e histórico       | Parcialmente atendido | Leitura, normalização e testes de URL; voltar/avançar reais pendentes de teste manual   |
+| Favoritos persistidos           | Atendido              | `preferences.tsx`; testes de persistência e dados inválidos                             |
+| Filtro por geração              | Atendido              | `pokemon-catalog.tsx`, `catalog-utils.ts`; testes combinados                            |
+| Testes automatizados            | Atendido              | `tests/`; suíte Vitest executável por `npm run test`                                    |
+| Acessibilidade                  | Parcialmente atendido | Labels, foco, modal e movimento reduzido no código; navegação real por teclado pendente |
+| Histórico de commits organizado | Atendido              | Histórico versionado disponível no GitHub                                               |

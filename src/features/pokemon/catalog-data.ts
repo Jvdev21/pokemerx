@@ -108,28 +108,34 @@ export async function loadCatalogPage(
             const requestSignal = signal
               ? AbortSignal.any([signal, itemSignal])
               : itemSignal;
-            const candidate = await pokeApi.pokemon(
+            let candidate = await pokeApi.pokemon(
               entry.pokemonId,
               requestSignal,
             );
-            if (candidate.is_default) return candidate;
-
-            const species = await pokeApi.speciesFromUrl(
-              candidate.species.url,
-              requestSignal,
-            );
-            const variety = species.varieties.find(
-              ({ is_default }) => is_default,
-            );
-            if (!variety) {
-              throw new PokeApiError(
-                'Espécie sem variedade padrão na PokéAPI.',
+            if (!candidate.is_default) {
+              const species = await pokeApi.speciesFromUrl(
+                candidate.species.url,
+                requestSignal,
+              );
+              const variety = species.varieties.find(
+                ({ is_default }) => is_default,
+              );
+              if (!variety) {
+                throw new PokeApiError(
+                  'Espécie sem variedade padrão na PokéAPI.',
+                );
+              }
+              candidate = await pokeApi.pokemon(
+                getResourceId(variety.pokemon.url, 'pokemon'),
+                requestSignal,
               );
             }
-            return pokeApi.pokemon(
-              getResourceId(variety.pokemon.url, 'pokemon'),
-              requestSignal,
-            );
+            if (typeof candidate.name !== 'string' || !candidate.name.trim()) {
+              throw new PokeApiError(
+                'A PokéAPI não retornou o nome do Pokémon.',
+              );
+            }
+            return candidate;
           },
         });
         if (signal?.aborted)

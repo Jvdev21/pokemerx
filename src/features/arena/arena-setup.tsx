@@ -22,6 +22,7 @@ interface ArenaSetupProps {
   ready: boolean;
   favoritesCount: number;
   entriesCount: number;
+  pageSize: number;
   page: ReturnType<
     typeof import('@/features/pokemon/catalog-utils').paginateCatalog
   >;
@@ -45,6 +46,7 @@ export function ArenaSetup({
   ready,
   favoritesCount,
   entriesCount,
+  pageSize,
   page,
   gallery,
   index,
@@ -138,13 +140,19 @@ export function ArenaSetup({
             </div>
             <div className="arena-favorite-box" aria-busy={gallery.isPending}>
               {index.isPending || gallery.isPending ? (
-                <div className="favorite-sprite-grid" aria-hidden="true">
-                  {Array.from({ length: 6 }, (_, number) => (
-                    <span
-                      key={number}
-                      className="favorite-sprite-skeleton skeleton"
-                    />
-                  ))}
+                <div
+                  className="favorite-sprite-grid arena-selection-grid"
+                  aria-hidden="true"
+                >
+                  {Array.from(
+                    { length: page.items.length || pageSize },
+                    (_, number) => (
+                      <span
+                        key={number}
+                        className="favorite-sprite-skeleton skeleton"
+                      />
+                    ),
+                  )}
                 </div>
               ) : gallery.isError ? (
                 <ErrorState
@@ -156,7 +164,7 @@ export function ArenaSetup({
                   Os favoritos salvos não estão disponíveis no catálogo atual.
                 </p>
               ) : (
-                <div className="favorite-sprite-grid">
+                <div className="favorite-sprite-grid arena-selection-grid">
                   {gallery.data?.map(({ entry, pokemon, error }) =>
                     pokemon ? (
                       <button

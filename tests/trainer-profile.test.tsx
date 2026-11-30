@@ -35,7 +35,6 @@ function ProfileHarness() {
         Nome
       </button>
       <button onClick={() => profile.saveAvatar('blue')}>Avatar</button>
-      <button onClick={() => profile.saveTheme('valor')}>Tema Valor</button>
       {[1, 2, 3, 4].map((id) => (
         <button key={id} onClick={() => profile.toggleTeamPokemon(id)}>
           Equipe {id}
@@ -72,7 +71,7 @@ test('perfil sanitiza equipe, avatar e progresso anterior sem inventar vitórias
     ),
   ).toMatchObject({
     avatar: 'red',
-    theme: 'mystic',
+    theme: 'valor',
     teamIds: [1],
     wins: 0,
     losses: 0,
@@ -113,7 +112,6 @@ test('persiste nome, avatar, equipe e registro; remover favorito atualiza a equi
   await screen.findByText('pronto');
   fireEvent.click(screen.getByRole('button', { name: 'Nome' }));
   fireEvent.click(screen.getByRole('button', { name: 'Avatar' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Tema Valor' }));
   for (const id of [1, 2, 3])
     fireEvent.click(screen.getByRole('button', { name: `Equipe ${id}` }));
   expect(screen.getByTestId('team')).toHaveTextContent('1,2,3');
@@ -131,7 +129,7 @@ test('persiste nome, avatar, equipe e registro; remover favorito atualiza a equi
       JSON.parse(localStorage.getItem('pokemerx.profile') ?? '{}'),
     ).toMatchObject({
       avatar: 'blue',
-      theme: 'valor',
+      theme: 'mystic',
       teamIds: [1, 3],
       wins: 2,
       losses: 1,
@@ -147,7 +145,7 @@ test('persiste nome, avatar, equipe e registro; remover favorito atualiza a equi
   );
   await screen.findByText('pronto');
   expect(screen.getByTestId('avatar')).toHaveTextContent('blue');
-  expect(screen.getByTestId('theme')).toHaveTextContent('valor');
+  expect(screen.getByTestId('theme')).toHaveTextContent('mystic');
   expect(screen.getByTestId('team')).toHaveTextContent('1,3');
   expect(screen.getByTestId('record')).toHaveTextContent('2/1');
   expect(screen.getByTestId('badges')).toHaveTextContent('easy');

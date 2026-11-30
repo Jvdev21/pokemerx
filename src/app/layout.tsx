@@ -5,6 +5,9 @@ import { AppShell } from '@/components/app-shell';
 import { PreferencesProvider } from '@/features/profile/preferences';
 import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
+import '@/features/arena/arena-battle.css';
+import '@/features/arena/arena-selection.css';
+import '@/features/pokemon/catalog-filters.css';
 
 const inter = Inter({
   subsets: ['latin'],

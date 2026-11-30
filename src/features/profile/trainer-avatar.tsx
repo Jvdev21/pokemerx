@@ -18,12 +18,12 @@ const styles: Record<
     skin: '#bd8967',
     jacket: '#3579d2',
   },
-  green: {
-    cap: '#399d62',
+  yellow: {
+    cap: '#ffcb05',
     accent: '#f7f3e8',
     hair: '#2b302b',
     skin: '#d79d71',
-    jacket: '#399d62',
+    jacket: '#e3a829',
   },
 };
 
@@ -58,7 +58,7 @@ export function TrainerAvatar({
       <path d="M12 9h8v2h-8z" fill={colors.accent} />
       <path d="M6 13h20v2H6z" fill="#192d50" />
       <path d="M7 13h18v1H7z" fill={colors.cap} />
-      {avatar === 'green' && (
+      {avatar === 'yellow' && (
         <path d="M9 15h3v5H9zm12 0h2v4h-2z" fill={colors.hair} />
       )}
       {avatar === 'blue' && <path d="M20 8h4v4h-4z" fill={colors.accent} />}

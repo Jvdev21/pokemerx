@@ -85,6 +85,7 @@ test('limita a quatro requisições simultâneas para a página', async () => {
     active--;
     return {
       id: Number(id),
+      name: `pokemon-${id}`,
       is_default: true,
       species: {
         name: `pokemon-${id}`,
@@ -138,6 +139,42 @@ test('cancela a requisição interna quando a página deixa de ser necessária',
 
   await expect(page).rejects.toMatchObject({ name: 'AbortError' });
   expect(requestSignal?.aborted).toBe(true);
+});
+
+test('não exibe nem armazena nome vazio e permite tentar a consulta novamente', async () => {
+  const entry = {
+    id: 1,
+    pokemonId: 1,
+    name: 'bulbasaur',
+    speciesName: 'bulbasaur',
+  };
+  const species = {
+    name: entry.name,
+    url: 'https://pokeapi.co/api/v2/pokemon-species/1/',
+  };
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  vi.spyOn(pokeApi, 'pokemon')
+    .mockResolvedValueOnce({
+      id: 1,
+      is_default: true,
+      species,
+      name: '',
+    } as Pokemon)
+    .mockResolvedValueOnce({
+      id: 1,
+      is_default: true,
+      species,
+      name: 'bulbasaur',
+    } as Pokemon);
+
+  const [failed] = await loadCatalogPage([entry], client);
+  expect(failed).toMatchObject({
+    error: { message: 'A PokéAPI não retornou o nome do Pokémon.' },
+  });
+  const [retried] = await loadCatalogPage([entry], client);
+  expect(retried?.pokemon?.name).toBe('bulbasaur');
 });
 
 test('resolve a variedade padrão se o ID da espécie apontar para outra forma', async () => {

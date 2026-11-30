@@ -1,10 +1,19 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { Button } from '@/components/ui/button';
 import { loadCatalogPage } from '@/features/pokemon/catalog-data';
-import { PokemonDetails } from '@/features/pokemon/pokemon-details';
+import {
+  PokemonDetails,
+  type DetailTab,
+} from '@/features/pokemon/pokemon-details';
 import { queryKeys } from '@/services/query-keys';
 
 export function PokemonDetailArea({
@@ -21,6 +30,8 @@ export function PokemonDetailArea({
   favoritesView?: boolean;
 }) {
   const client = useQueryClient();
+  const [tab, setTab] = useState<DetailTab>('overview');
+  const pendingEvolutionFocus = useRef<number | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -44,6 +55,14 @@ export function PokemonDetailArea({
         );
     target?.focus();
   }
+  const focusEvolution = useCallback(
+    (id: number, button: HTMLButtonElement) => {
+      if (pendingEvolutionFocus.current !== id) return;
+      pendingEvolutionFocus.current = null;
+      button.focus();
+    },
+    [],
+  );
   const selected = useQuery({
     queryKey: queryKeys.selectedSpecies(selectedId),
     queryFn: async ({ signal }) => {
@@ -72,8 +91,15 @@ export function PokemonDetailArea({
         pokemon={pokemon}
         headingId="selected-pokemon-title"
         onClose={closeDialog}
-        onSelectEvolution={onSelectEvolution}
+        onSelectEvolution={(id) => {
+          if (id === selectedId) return;
+          pendingEvolutionFocus.current = id;
+          onSelectEvolution(id);
+        }}
+        onEvolutionReady={focusEvolution}
         favoritesView={favoritesView}
+        tab={tab}
+        onTabChange={setTab}
       />
     ) : selected.isError ? (
       <div className="detail-wait" role="alert">

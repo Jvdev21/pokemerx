@@ -16,10 +16,14 @@ import { TypeBadge } from '@/features/pokemon/type-badge';
 import { BadgeCollection } from '@/features/profile/badges';
 import { usePreferences } from '@/features/profile/preferences';
 import { TrainerAvatar } from '@/features/profile/trainer-avatar';
-import { AVATARS, TRAINER_THEMES } from '@/features/profile/trainer-profile';
+import { AVATARS, AVATAR_TEAMS } from '@/features/profile/trainer-profile';
 import { queryKeys } from '@/services/query-keys';
 
-const AVATAR_NAMES = { red: 'Vermelho', blue: 'Azul', green: 'Verde' } as const;
+const AVATAR_NAMES = {
+  red: 'Vermelho',
+  blue: 'Azul',
+  yellow: 'Amarelo',
+} as const;
 const THEME_NAMES = {
   valor: 'Valor',
   mystic: 'Mystic',
@@ -35,7 +39,6 @@ export default function ProfilePage() {
     avatar,
     saveAvatar,
     theme,
-    saveTheme,
     favorites,
     teamIds,
     toggleTeamPokemon,
@@ -104,6 +107,7 @@ export default function ProfilePage() {
                 <span>Treinador</span>
                 <h2>{trainerName || 'Sem nome'}</h2>
                 <p>PokéMERX · Explore. Descubra. Evolua.</p>
+                <p>Time {THEME_NAMES[theme]}</p>
               </div>
               <form
                 id="trainer-name"
@@ -140,26 +144,10 @@ export default function ProfilePage() {
                       onChange={() => saveAvatar(option)}
                     />
                     <TrainerAvatar avatar={option} />
-                    <span>{AVATAR_NAMES[option]}</span>
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset className="profile-theme-choices">
-                <legend>Identidade visual do treinador</legend>
-                {TRAINER_THEMES.map((option) => (
-                  <label
-                    key={option}
-                    data-theme={option}
-                    data-selected={theme === option}
-                  >
-                    <input
-                      type="radio"
-                      name="trainer-theme"
-                      value={option}
-                      checked={theme === option}
-                      onChange={() => saveTheme(option)}
-                    />
-                    <span>{THEME_NAMES[option]}</span>
+                    <span>
+                      {AVATAR_NAMES[option]} ·{' '}
+                      {THEME_NAMES[AVATAR_TEAMS[option]]}
+                    </span>
                   </label>
                 ))}
               </fieldset>

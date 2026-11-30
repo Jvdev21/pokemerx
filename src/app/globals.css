@@ -508,31 +508,6 @@ select:disabled {
   font-size: 0.76rem;
   font-weight: 650;
 }
-.active-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin-top: 13px;
-}
-.active-filters > button:not(.clear-filters) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 29px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: #edf3f8;
-  color: var(--color-navy);
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-.active-filters .clear-filters {
-  min-height: 29px;
-  padding: 3px 8px;
-  font-size: 0.72rem;
-}
 .catalog-status {
   display: flex;
   align-items: end;
@@ -1420,7 +1395,6 @@ select:disabled {
   background: transparent;
 }
 .workspace {
-  flex: 1;
   grid-template-columns: clamp(210px, 16vw, 230px) minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
@@ -2060,6 +2034,11 @@ select:disabled {
   color: var(--color-navy);
   text-align: left;
   font-size: 0.71rem;
+}
+.evolution-stage[aria-current='true'] {
+  border-color: var(--color-navy);
+  box-shadow: inset 3px 0 var(--color-yellow);
+  background: #fff4cf;
 }
 .evolution-stage:hover {
   background: #eef5ff;
@@ -2832,38 +2811,6 @@ select:disabled {
     #90bd75 100%
   );
 }
-.arena-mountains {
-  position: absolute;
-  inset: 8% 0 38%;
-  background:
-    linear-gradient(135deg, transparent 34%, #8faed3 35% 65%, transparent 66%)
-      15% 100% / 48% 100% no-repeat,
-    linear-gradient(45deg, transparent 34%, #779ec7 35% 65%, transparent 66%)
-      73% 100% / 60% 95% no-repeat;
-  opacity: 0.75;
-}
-.arena-ground {
-  position: absolute;
-  inset: 58% 0 0;
-  background: linear-gradient(6deg, #79ab59 0 45%, #a8ce83 46% 100%);
-}
-.arena-ground::before,
-.arena-ground::after {
-  content: '';
-  position: absolute;
-  width: 32%;
-  height: 38px;
-  border-radius: 50%;
-  background: #5f954c;
-}
-.arena-ground::before {
-  left: 7%;
-  bottom: 5%;
-}
-.arena-ground::after {
-  right: 7%;
-  top: 8%;
-}
 .arena-opponent-health,
 .arena-player-health {
   position: absolute;
@@ -2923,30 +2870,6 @@ select:disabled {
 .arena-health-track span[data-low='true'] {
   background: var(--color-red);
 }
-.arena-opponent-sprite,
-.arena-player-sprite {
-  position: absolute;
-  z-index: 1;
-  display: grid;
-  width: clamp(100px, 20%, 180px);
-  height: 46%;
-  place-items: center;
-}
-.arena-opponent-sprite {
-  top: 12%;
-  right: 14%;
-}
-.arena-player-sprite {
-  bottom: 3%;
-  left: 12%;
-}
-.arena-opponent-sprite img,
-.arena-player-sprite img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-}
 .arena-player-sprite[data-attacking='true'] {
   animation: arena-lunge 420ms ease;
 }
@@ -2963,12 +2886,6 @@ select:disabled {
     opacity: 0.6;
     transform: translateX(4px);
   }
-}
-.arena-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 10px;
-  margin-top: 10px;
 }
 .arena-dialogue {
   min-height: 118px;
@@ -3059,17 +2976,6 @@ select:disabled {
   .arena-opponent-health,
   .arena-player-health {
     width: 57%;
-  }
-  .arena-opponent-sprite {
-    top: 18%;
-    right: 4%;
-  }
-  .arena-player-sprite {
-    bottom: 9%;
-    left: 3%;
-  }
-  .arena-actions {
-    grid-template-columns: minmax(0, 1fr);
   }
   .arena-rosters {
     grid-template-columns: 1fr;
@@ -3480,9 +3386,11 @@ select:disabled {
   flex-shrink: 0;
 }
 .workspace {
-  min-height: calc(100dvh - clamp(84px, 11dvh, 104px) - 12px);
   margin-top: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+.workspace:has(.home-panel) {
+  flex: 1;
 }
 .sidebar {
   height: auto;
@@ -3508,47 +3416,6 @@ select:disabled {
 .profile-identity[data-theme='instinct'] {
   background: linear-gradient(135deg, #fff5c8, #fffef9 60%);
   border-color: #a57016;
-}
-.profile-theme-choices {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-  padding: 7px;
-  border: 2px solid #a9b8c8;
-  border-radius: 8px;
-}
-.profile-theme-choices legend {
-  padding-inline: 4px;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-.profile-theme-choices label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 40px;
-  padding: 4px 9px;
-  border: 2px solid #8fa5bd;
-  border-radius: 7px;
-  background: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.profile-theme-choices label[data-selected='true'] {
-  box-shadow: inset 0 -3px 0 rgb(25 45 80 / 18%);
-  border-color: var(--color-navy);
-}
-.profile-theme-choices label[data-theme='valor'] {
-  color: #a72a2a;
-}
-.profile-theme-choices label[data-theme='mystic'] {
-  color: #205b9b;
-}
-.profile-theme-choices label[data-theme='instinct'] {
-  color: #765000;
 }
 .arena-exit-overlay {
   position: fixed;
@@ -3748,16 +3615,6 @@ select:disabled {
     no-repeat;
   box-shadow: inset 0 0 0 4px rgb(255 255 255 / 45%);
 }
-.arena-mountains {
-  opacity: 0.23;
-}
-.arena-ground {
-  background: linear-gradient(
-    6deg,
-    rgb(88 153 73 / 82%) 0 45%,
-    rgb(169 214 137 / 70%) 46% 100%
-  );
-}
 .arena-health {
   border-width: 3px;
   background: #fffdf7;
@@ -3770,7 +3627,6 @@ select:disabled {
 }
 .arena-opponent-sprite,
 .arena-player-sprite {
-  width: clamp(118px, 22%, 200px);
   filter: drop-shadow(4px 8px 2px rgb(25 45 80 / 32%));
 }
 .arena-opponent-sprite img,
@@ -3799,9 +3655,6 @@ select:disabled {
   background: var(--type-color, var(--color-yellow));
 }
 @media (max-width: 900px) {
-  .workspace {
-    min-height: 0;
-  }
   .sidebar {
     flex-direction: row;
     align-items: center;
@@ -3829,10 +3682,6 @@ select:disabled {
   }
   .pagination-preview {
     flex-wrap: wrap;
-  }
-  .arena-opponent-sprite,
-  .arena-player-sprite {
-    width: clamp(100px, 30%, 130px);
   }
 }
 @media (max-width: 400px) {

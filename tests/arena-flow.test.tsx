@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Arena } from '@/features/arena/arena';
@@ -145,6 +146,9 @@ test('pagina favoritos da Arena e preserva a equipe ao redimensionar e remover f
 
   const pages = () =>
     screen.getByRole('navigation', { name: 'Páginas da coleção da Arena' });
+  const selection = within(
+    screen.getByRole('region', { name: 'Coleção de favoritos' }),
+  );
   expect(
     await screen.findByRole(
       'button',
@@ -159,6 +163,9 @@ test('pagina favoritos da Arena e preserva a equipe ao redimensionar e remover f
       name: 'Adicionar pokemon-13 à equipe, #013',
     }),
   ).not.toBeInTheDocument();
+  expect(
+    selection.getAllByRole('button', { name: /Adicionar .* à equipe/ }),
+  ).toHaveLength(12);
   expect(pages()).toHaveTextContent('1 / 2');
   fireEvent.click(
     screen.getByRole('button', { name: 'Adicionar pokemon-1 à equipe, #001' }),
@@ -203,6 +210,9 @@ test('pagina favoritos da Arena e preserva a equipe ao redimensionar e remover f
       name: 'Adicionar pokemon-9 à equipe, #009',
     }),
   ).toBeInTheDocument();
+  expect(
+    selection.getAllByRole('button', { name: /Adicionar .* à equipe/ }),
+  ).toHaveLength(4);
   expect(screen.getByText('(1/3)')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
   fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
@@ -293,6 +303,26 @@ test('forma equipe de três favoritos, bloqueia equipe incompleta e inicia batal
   expect(
     screen.getByRole('button', { name: /flame.*PP 9\/10/i }),
   ).toBeInTheDocument();
+  const hp = screen.getByRole('progressbar', { name: 'HP de alpha' });
+  const remainingHp = hp.getAttribute('aria-valuenow');
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1366, 768],
+  ]) {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    fireEvent(window, new Event('resize'));
+    expect(
+      screen.getByRole('progressbar', { name: 'HP de alpha' }),
+    ).toHaveAttribute('aria-valuenow', remainingHp);
+    expect(
+      screen.getByRole('button', { name: /flame.*PP 9\/10/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('alpha usou flame.')).toBeInTheDocument();
+  }
+  expect(prepareBattle).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Trocar / Equipes' }));
   fireEvent.click(screen.getByRole('button', { name: /Trocar para beta/ }));
   expect(await screen.findByText('Você enviou beta.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Sair da batalha' }));
@@ -300,9 +330,11 @@ test('forma equipe de três favoritos, bloqueia equipe incompleta e inicia batal
     screen.getByRole('alertdialog', { name: 'Batalha em andamento' }),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Continuar batalha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Trocar / Equipes' }));
   expect(
     screen.getByRole('button', { name: /Trocar para beta/ }),
   ).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
   fireEvent.click(screen.getByRole('link', { name: 'Abrir Pokédex' }));
   expect(
     screen.getByRole('alertdialog', { name: 'Batalha em andamento' }),
@@ -512,7 +544,9 @@ test('vitória em equipe persiste o desbloqueio da dificuldade Normal', async ()
   await screen.findByText('O adversário enviou zeta.');
   fireEvent.click(screen.getByRole('button', { name: /flame.*PP 8\/10/i }));
   expect(await screen.findByText('Vitória!')).toBeInTheDocument();
-  expect(
-    JSON.parse(localStorage.getItem('pokemerx.profile') ?? '{}'),
-  ).toMatchObject({ wins: 1, badges: ['easy'] });
+  await waitFor(() =>
+    expect(
+      JSON.parse(localStorage.getItem('pokemerx.profile') ?? '{}'),
+    ).toMatchObject({ wins: 1, badges: ['easy'] }),
+  );
 });
